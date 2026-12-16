@@ -1,0 +1,686 @@
+700|cocina, platos; cocinar
+701|viaje
+702|cero
+703|nevera
+704|disco
+705|restaurante
+706|práctica, practicar
+707|pasillo
+708|seis
+709|camisa de vestir
+710|joven
+711|entender
+712|olvidar
+713|yo
+714|yo (formal)
+715|entregar
+716|cruzar
+717|malo
+718|pisar
+719|distrito ~
+720|de golpe, rápidamente
+721|robar
+722|generalmente
+723|por fin, finalmente
+724|gasolina
+725|sonar
+726|firmemente; con seguridad
+727|vivir
+728|amargo
+729|hervir (el agua)
+730|opinión
+731|como pensaba; después de todo
+732|manga, cómic
+733|equipo de sonido
+734|medicina (ciencia)
+735|texto; libro de texto
+736|mes
+737|doblar; quebrar
+738|reunión ~
+739|preguntar; visitar (humilde)
+740|oírse, escucharse
+741|yo (masculino, informal)
+742|sin falta, seguramente
+743|romper, dañar
+744|enojarse; regañar
+745|peluquería (de hombres)
+746|moto
+747|ejercicio
+748|parar, cesar (lluvia)
+749|si (condicional)
+750|frente, superficie; tabla
+751|estudiante universitario
+752|conductor (de oficio)
+753|preparación de clases
+754|preocupación
+755|distinto, otro
+756|extremadamente
+757|casa (de otro, formal)
+758|suave, blando
+759|recoger (del suelo)
+760|haber, ser (muy formal)
+761|ánimo, espíritu
+762|comparar
+763|casi; la mayoría
+764|intención, plan
+765|las afueras
+766|inútil; no se puede
+767|sección de ventas
+768|Año Nuevo
+769|regla, reglamento
+770|sí (informal)
+771|pronunciación
+772|asar, hornear
+773|azotea
+774|descortesía; con permiso
+775|basura
+776|África
+777|punto; nota, calificación
+778|con todo el esfuerzo
+779|esta vez; la próxima vez
+780|oportunidad
+781|construir
+782|complicado
+783|él; novio
+784|ir, venir, estar (honorífico)
+785|futón
+786|importante, valioso
+787|regalo
+788|ladrón
+789|hecho en ~
+790|atención, cuidado
+791|tifón
+792|sol; día
+793|contador de casas
+794|así; ¿ah, sí?
+795|pasar por, atravesar
+796|pasar de, exceder
+797|informe, reporte
+798|hoja
+799|necesario
+800|jefe de sección
+801|terremoto
+802|entonces, y en eso
+803|dejar de, parar
+804|vidrio
+805|facultad (universidad)
+806|estricto, severo
+807|escalera eléctrica
+808|población
+809|luna
+810|seda
+811|para nada (con negativo)
+812|profundo
+813|romperse, dañarse
+814|temblar, sacudirse
+815|caer
+816|en lo posible
+817|triste
+818|colegio de secundaria básica
+819|gas
+820|rezar; desear
+821|próspero, activo, popular
+822|trabajo de medio tiempo
+823|despertar (a alguien)
+824|hacer (muy humilde)
+825|morder, masticar
+826|bebé
+827|poco profundo
+828|mentira
+829|novela
+830|padre o madre
+831|además
+832|Occidente
+833|pensar, creer
+834|medio tiempo
+835|época, era
+836|decir (humilde)
+837|ceremonia ~; estilo ~
+838|asistencia
+839|especialista en ~
+840|recibir, dar la bienvenida
+841|tocar
+842|de ~ pisos
+843|presidente de empresa
+844|zoológico
+845|atrapar, capturar
+846|estación del año
+847|pasar por, hacer una parada
+848|decidirse, quedar fijado
+849|abrir; celebrar (evento)
+850|huir, escapar
+851|por eso
+852|qué lástima
+853|tatami
+854|cortés, cuidadoso
+855|geografía
+856|hace un rato
+857|aterrador; tener miedo
+858|envolver
+859|en lo posible
+860|imposible, irrazonable
+861|sándwich
+862|sala de juntas
+863|artículos, mercancía
+864|muñeca, muñeco
+865|uso, utilizar
+866|decorar
+867|detener, parar (algo)
+868|vergonzoso, dar pena
+869|por más que ~
+870|diligencia, pendiente
+871|edificio
+872|pelear, discutir
+873|esforzarse
+874|lanzar, tirar
+875|avería, daño
+876|fuerza
+877|presentar (examen); recibir
+878|estado de ánimo
+879|equivocarse
+880|tal, así
+881|estrella
+882|caso, situación
+883|por fin
+884|alcanzar, ser suficiente
+885|realizar, llevar a cabo
+886|uvas
+887|perderse, desaparecer
+888|preparación
+889|mundo
+890|dirección (domicilio)
+891|dentro de dos meses
+892|bosque, arboleda
+893|el doble; veces
+894|adelgazar
+895|línea
+896|guerra
+897|decidir
+898|investigar, buscar
+899|quedarse dormido
+900|papá
+901|brillar
+902|esposo
+903|nube
+904|cuesta, pendiente
+905|terminar ~ (sin querer)
+906|aeropuerto
+907|judo
+908|nunca, de ninguna manera
+909|oficina
+910|contacto, comunicación
+911|escuela primaria
+912|cliente; invitado
+913|antiguamente
+914|hermoso
+915|botar, tirar
+916|hacer (honorífico)
+917|cosa, asunto
+918|rápido y sin parar
+919|partido, competencia
+920|adecuado; al azar
+921|maravilloso
+922|museo de arte
+923|gramática
+924|final
+925|pared
+926|una vez
+927|agradecimiento
+928|amable
+929|avisar, notificar
+930|dentista
+931|entusiasta, dedicado
+932|empezar (algo)
+933|recibir
+934|llorar
+935|curarse, sanar
+936|fiebre; calor
+937|festival
+938|acueducto, agua de la llave
+939|olor
+940|timbre, campana
+941|bebé
+942|raro; chistoso
+943|accidente
+944|raro, extraño
+945|diccionario
+946|quedar, sobrar
+947|levantar, parar (algo)
+948|dar (a mí); hacer por mí
+949|miembro de ~
+950|causa
+951|sorprenderse
+952|recibir; comer, beber (humilde)
+953|(mi) abuela
+954|lugar
+955|respuesta
+956|por supuesto
+957|remojar; encurtir
+958|recepción
+959|dentro, interior
+960|pantalla
+961|aumentar
+962|o, o bien
+963|lastimarse, herirse
+964|menos de, por debajo
+965|escoger, elegir
+966|solo; acabar de ~
+967|corazón, mente
+968|empezar a ~
+969|ensalada
+970|entregar, enviar
+971|saludo, saludar
+972|paisaje
+973|si mal no recuerdo; seguro
+974|filete, bistec
+975|alimentos, víveres
+976|bosque
+977|dentro de, no más de
+978|plan, agenda
+979|abrigo; pasarse, exagerar
+980|secarse
+981|piedra
+982|recordar
+983|bailar
+984|pequeño, fino; detallado
+985|pintar, untar
+986|(su) esposo
+987|raro, poco común
+988|asunto, diligencia
+989|funcionario público
+990|hija (de otro); señorita
+991|preparativos
+992|buscar
+993|forma
+994|conducción, manejar
+995|completamente
+996|presentador
+997|recuerdo de viaje
+998|borrador
+999|posada japonesa (ryokan)
+1000|costa, playa
+1001|solitario, triste
+1002|fuego
+1003|criar, educar
+1004|miso
+1005|celebración, felicitación
+1006|vehículo
+1007|guía, orientación
+1008|ir con frecuencia, asistir
+1009|llevar (a alguien)
+1010|técnica, tecnología
+1011|pajarito
+1012|pensión, hospedaje
+1013|mermelada
+1014|invitación
+1015|espejo
+1016|debería ser
+1017|ley
+1018|avanzar
+1019|disfrutar
+1020|comercio exterior
+1021|oposición, lo contrario
+1022|estar (humilde)
+1023|decir, llamarse (humilde)
+1024|examen
+1025|serio, juicioso
+1026|ver (honorífico)
+1027|dependiente, vendedor
+1028|alojarse, quedarse
+1029|bien, está bien (formal)
+1030|esta noche
+1031|vueltas, cambio (dinero)
+1032|revisar, chequear
+1033|conversación
+1034|aire; ambiente
+1035|tráfico, transporte
+1036|procesador de texto
+1037|alegrarse
+1038|expreso (tren, bus)
+1039|todos
+1040|sabor
+1041|aeropuerto
+1042|guantes
+1043|rector, director
+1044|banquete; invitar a comer
+1045|baile
+1046|interés
+1047|mudarse
+1048|aire acondicionado
+1049|disponibilidad, conveniencia
+1050|reserva, contenerse
+1051|fallecer
+1052|ciencia
+1053|claramente
+1054|dar (humilde)
+1055|sentimiento
+1056|(mi) abuelo
+1057|puerto
+1058|reserva, reservación
+1059|increíble, tremendo
+1060|ingreso a la escuela
+1061|ordenar, recoger
+1062|copiar; fotografiar
+1063|computador personal
+1064|gerente de departamento
+1065|incendio
+1066|sumar, añadir
+1067|iglesia
+1068|ellos
+1069|lleno; un vaso de
+1070|Estados Unidos
+1071|hombre, varón
+1072|razón, motivo
+1073|producción
+1074|kimono
+1075|juguete
+1076|oscurecer; terminar (año)
+1077|pescar
+1078|sufijo cariñoso (-chan)
+1079|golpear
+1080|así, como eso
+1081|pedir perdón
+1082|de día
+1083|educación
+1084|mujer
+1085|arroz (crudo)
+1086|estorbo, molestia
+1087|internacional
+1088|rincón
+1089|preguntar, visitar (humilde)
+1090|dentro de dos semanas
+1091|sueño
+1092|garganta
+1093|últimamente
+1094|alrededor
+1095|historia
+1096|incómodo, poco práctico
+1097|sangre
+1098|seguir ~ (haciendo)
+1099|pelo, vello
+1100|terrible, cruel
+1101|por ejemplo
+1102|bastante; no fácilmente
+1103|bastante, muy
+1104|fácil de ~
+1105|clóset japonés
+1106|luz eléctrica
+1107|regañar
+1108|sandalia
+1109|sorprenderse
+1110|rico (sabor); hábil
+1111|cambiar (algo)
+1112|auditorio
+1113|niño
+1114|hervir (algo)
+1115|caja registradora
+1116|un rato; tanto tiempo
+1117|especialmente
+1118|desocuparse, quedar libre
+1119|plan, proyecto
+1120|calle, avenida
+1121|ropa interior
+1122|economía
+1123|así, de esta manera
+1124|sin falta, por favor
+1125|reverso, parte de atrás
+1126|para, por el bien de
+1127|estar, ir, venir (honorífico)
+1128|cambiar (por sí mismo)
+1129|aparte de, excepto
+1130|terminar, resolverse
+1131|hamburguesa (carne)
+1132|ciudad
+1133|cajón
+1134|juego, diversión
+1135|preparativos
+1136|empezar a ~
+1137|verse, ser visible
+1138|suficiente
+1139|sonido
+1140|seguramente
+1141|primero que todo
+1142|lejos, a lo lejos
+1143|aproximadamente; en general
+1144|quebrarse, doblarse
+1145|correcto
+1146|importación
+1147|respuesta (a un mensaje)
+1148|capital, metrópoli
+1149|industria
+1150|transmitir, comunicar
+1151|persona rica
+1152|explicación
+1153|isla
+1154|herramienta
+1155|resbalar, deslizarse
+1156|no tanto
+1157|más de; eso es todo
+1158|tal cual, sin cambiar
+1159|tren expreso limitado
+1160|regalo
+1161|según ~
+1162|(mi) esposa
+1163|regreso
+1164|estado, condición
+1165|duro, firme
+1166|parqueadero
+1167|traje
+1168|peligro
+1169|cabello
+1170|pronóstico del clima
+1171|ella; novia
+1172|espacio, intervalo; entre
+1173|graduación
+1174|y por eso, entonces
+1175|rama
+1176|especialidad
+1177|ya mismo, pronto
+1178|enviar; acompañar
+1179|dar
+1180|hacer ruido, armar alboroto
+1181|preguntar
+1182|transmisión (TV, radio)
+1183|política
+1184|ciudadano
+1185|fax
+1186|perder (un juego)
+1187|anillo
+1188|campo, pueblo
+1189|encontrar
+1190|estudiante de bachillerato
+1191|cátedra, clase magistral
+1192|tanto, así de
+1193|hora de almuerzo
+1194|objeto olvidado
+1195|bajar, descender
+1196|brazo
+1197|razón, motivo
+1198|consentimiento, entendido
+1199|diario (personal)
+1200|bachillerato
+1201|parecerse
+1202|terminar de ~
+1203|calefacción
+1204|ausencia (de casa)
+1205|proporción, porcentaje
+1206|templo budista
+1207|acostumbrarse
+1208|normal, común
+1209|ayudar
+1210|ya veo, claro
+1211|dar (honorífico)
+1212|(mi) hijo
+1213|hijo (de otro, formal)
+1214|lugar del evento
+1215|reír, sonreír
+1216|transportar, cargar
+1217|literatura
+1218|luz
+1219|visita a un enfermo
+1220|asiento
+1221|señor/señora (muy formal)
+1222|saber, conocer (honorífico)
+1223|bajar, descender
+1224|letra, carácter
+1225|Asia
+1226|elogiar
+1227|estar vacío, desocupado
+1228|¡ah!
+1229|el más
+1230|quedar bien, coincidir
+1231|tarifa; generación, época
+1232|el último, final
+1233|precio
+1234|salir del hospital
+1235|exposición
+1236|¡tanto tiempo!
+1237|cortina
+1238|tren de vapor
+1239|llegar tarde, retrasarse
+1240|ser encontrado, aparecer
+1241|comer, beber (honorífico)
+1242|engordar
+1243|inyección
+1244|manera, como
+1245|cada ~ (intervalo)
+1246|el primero, al principio
+1247|prefijo honorífico
+1248|tranquilidad, alivio
+1249|arreglarse, quedar reparado
+1250|reunir, coleccionar
+1251|arreglar, corregir
+1252|continuar (por sí mismo)
+1253|compañero de mayor rango (senpai)
+1254|promesa; cita
+1255|cuidado, cuidar
+1256|vecindario
+1257|futuro
+1258|cien millones
+1259|matemáticas
+1260|cultura
+1261|pagar
+1262|costumbre
+1263|quemarse, asarse
+1264|tú (informal)
+1265|enfriarse
+1266|encenderse, prenderse
+1267|el otro día
+1268|apariencia, pinta
+1269|importar, preocuparse
+1270|continuar (algo)
+1271|dejar caer; perder
+1272|mañana (formal)
+1273|salida, partida
+1274|ver, mirar (humilde)
+1275|romperse, quebrarse
+1276|espalda
+1277|empresa periodística
+1278|acosar, matonear
+1279|girar; dar vueltas
+1280|sufijo para chicos (-kun)
+1281|decir (honorífico)
+1282|con sueño
+1283|mojarse
+1284|caerse, desplomarse
+1285|supermercado
+1286|accesorio
+1287|pensar, considerar
+1288|dirigirse a, estar frente a
+1289|libertad
+1290|manera de hacer
+1291|cuello
+1292|grado, medida
+1293|en lugar de, reemplazo
+1294|fracaso, error
+1295|industria (manufactura)
+1296|mudarse, trasladarse
+1297|maleta
+1298|barba
+1299|laboratorio; oficina del profesor
+1300|fábrica
+1301|presentación (de alguien)
+1302|pero, aunque
+1303|barco, bote
+1304|moverse
+1305|sobre, acerca de
+1306|concierto
+1307|insecto, bicho
+1308|amable, gentil
+1309|computador
+1310|sembrar, plantar
+1311|ambos
+1312|ensuciarse
+1313|natación
+1314|experiencia
+1315|ganar
+1316|arena
+1317|policía
+1318|cambiar, reemplazar
+1319|apurarse
+1320|sencillo, fácil
+1321|ir, venir (humilde)
+1322|para nada (con negativo)
+1323|especial
+1324|repaso
+1325|llegar a tiempo
+1326|ser útil
+1327|ya casi, muy pronto
+1328|centro, en medio
+1329|regresar, volver
+1330|investigación
+1331|torta, pastel
+1332|pasto, hierba
+1333|estar lleno de gente
+1334|estos días
+1335|visitar
+1336|bajar (algo); colgar
+1337|ver los cerezos en flor
+1338|en el camino, a mitad
+1339|hospitalización
+1340|hacer transbordo
+1341|separarse, despedirse
+1342|barrio/pueblo de ~
+1343|seguridad
+1344|enfermera
+1345|turismo, visitar sitios
+1346|consulta, consultar
+1347|estación de gasolina
+1348|tenis
+1349|dormir
+1350|subir, aumentar
+1351|traducción
+1352|comida
+1353|gracias a
+1354|(mi) hija
+1355|agua caliente
+1356|competencia
+1357|reunión, conferencia
+1358|lago
+1359|reunirse
+1360|difícil de ~
+1361|vida, vivir
+1362|hilo
+1363|relación
+1364|piano
+1365|número ~ (orden)
+1366|programa (TV, radio)
+1367|urgente, repentino; empinado
+1368|repisa, estante
+1369|algodón
+1370|exportación
+1371|tipo
+1372|carterista
+1373|feliz, contento
+1374|alcohol
+1375|suave; software
+1376|santuario sintoísta
+1377|bastante
+1378|ilusión, algo que esperar
+1379|pasatiempo, hobby
+1380|telegrama
+1381|(mi) esposa
+1382|dedo
+1383|de ahora en adelante
+1384|de vez en cuando
+1385|sociedad

@@ -1,0 +1,17 @@
+# Notas para mantener japonés-shi
+
+App personal de Damy para practicar japonés. Él pide cambios en el chat; los cambios se hacen aquí y se suben a `main` (GitHub Pages publica desde `main` / raíz).
+
+## Reglas
+- **Sin paso de compilación ni dependencias.** Todo debe funcionar abriendo `index.html` con `file://` en Edge: solo `<script>` clásicos (nada de `type="module"`, nada de `fetch` a archivos locales). Los datos van como `window.X = ...` en `.js`.
+- **Una sola pantalla** en las sesiones de práctica: su pantalla es de 1366×768 (≈657 px útiles en Edge). Probar con viewport 1366×657 sin scroll.
+- **Minimalista:** pocas pestañas (Estudiar, Listas, Descubrir). Lo nuevo va como modo dentro de Estudiar o como opción en Ajustes, no como pestaña nueva, salvo que él lo pida.
+- Interfaz en **español**; significados en español, inglés solo como respaldo (`en`).
+- El progreso vive en `localStorage` bajo la clave `japones-shi:v1`. Si cambia el formato del estado, **migrar** en `load()`; nunca romper el progreso guardado.
+- Atajos de teclado en todo: 1–4, Espacio, Enter, Tab, A, L, Esc.
+
+## Datos
+`data/vocab.js` se genera con un script (lista JLPT N5–N4 de open-anki-jlpt-decks + clases gramaticales de JMdict + traducciones al español). Campos: `id, w (palabra), r (lectura), es, en, lv (N5/N4), t (clase: v1, v5k…, vs, vs-i, vk, adj-i, adj-na)`. Los ids de palabras propias empiezan en 100000. No cambiar ids existentes: las tarjetas guardadas dependen de ellos.
+
+## Probar
+Playwright + Chrome con viewport 1366×657 abriendo `file://.../index.html`; revisar que no haya errores de consola y tomar capturas de cada modo.

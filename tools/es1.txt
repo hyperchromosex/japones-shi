@@ -1,0 +1,700 @@
+0|¡ah!, ¡oh!
+1|encontrarse con, ver a
+2|azul (sustantivo)
+3|azul
+4|rojo (sustantivo)
+5|rojo
+6|brillante; alegre
+7|otoño
+8|abrirse
+9|abrir
+10|subir, levantar
+11|mañana (parte del día)
+12|desayuno
+13|pasado mañana
+14|pie; pierna
+15|mañana (día siguiente)
+16|allá, ese lugar
+17|jugar; pasarla bien
+18|cálido, templado
+19|cabeza
+20|nuevo
+21|por allá (formal)
+22|caluroso (clima)
+23|caliente (objetos)
+24|grueso; cálido (trato)
+25|por allá
+26|después; luego; el resto
+27|tú, usted
+28|(mi) hermano mayor
+29|(mi) hermana mayor
+30|apartamento
+31|aquel, aquella; eh...
+32|bañarse, ducharse
+33|peligroso
+34|dulce; indulgente
+35|no mucho; sobrante
+36|lluvia
+37|caramelo
+38|lavar
+39|estar, existir (cosas)
+40|haber, tener
+41|caminar
+42|aquello
+43|bueno
+44|no
+45|decir
+46|casa, hogar
+47|¿qué tal? (formal)
+48|ir
+49|cuántos; cuántos años
+50|cuánto (precio)
+51|estanque
+52|médico
+53|silla
+54|ocupado
+55|doloroso; me duele
+56|uno
+57|un día (duración)
+58|el mejor, número uno
+59|cuándo
+60|cinco días; día 5 del mes
+61|juntos
+62|cinco (cosas)
+63|siempre
+64|perro
+65|ahora
+66|significado
+67|(mi) hermana menor
+68|desagradable, odioso
+69|entrada
+70|estar (seres vivos)
+71|necesitar
+72|meter, poner dentro
+73|color
+74|varios, diversos
+75|arriba, encima
+76|detrás, atrás
+77|delgado; débil, claro
+78|canción
+79|cantar
+80|casa, mi casa
+81|nacer
+82|mar, playa
+83|vender
+84|ruidoso; molesto
+85|chaqueta, saco
+86|pintura, dibujo
+87|película
+88|cine (sala)
+89|inglés (idioma)
+90|sí
+91|estación
+92|ascensor
+93|yen
+94|lápiz
+95|prefijo honorífico
+96|delicioso
+97|mucho, muchos
+98|grande
+99|grande (ante sustantivo)
+100|mucha gente
+101|madre (formal)
+102|dulces, golosinas
+103|dinero
+104|levantarse; ocurrir
+105|poner, colocar
+106|esposa (de otro)
+107|sake; alcohol
+108|plato
+109|tío
+110|abuelo; señor mayor
+111|enseñar
+112|empujar, presionar
+113|lento; tarde
+114|té verde
+115|baño (formal)
+116|padre (formal)
+117|(mi) hermano menor
+118|hombre
+119|niño
+120|anteayer
+121|el año antepasado
+122|adulto
+123|barriga, estómago
+124|igual, mismo
+125|hermano mayor (de otro, formal)
+126|hermana mayor (formal)
+127|tía
+128|abuela; señora mayor
+129|baño, tina
+130|almuerzo en caja (bento)
+131|memorizar, aprender
+132|policía (amistoso)
+133|pesado; grave
+134|interesante, divertido
+135|nadar
+136|bajarse (de un vehículo)
+137|terminar
+138|música
+139|mujer
+140|niña
+141|contador de veces
+142|contador de pisos
+143|país extranjero
+144|extranjero (persona)
+145|empresa
+146|escaleras
+147|compras
+148|comprar
+149|devolver
+150|volver (a casa)
+151|cara
+152|tardar; costar (tiempo, dinero)
+153|llave; cerradura
+154|escribir
+155|estudiante
+156|contador de meses
+157|colgar; ponerse (gafas)
+158|llamar (por teléfono); sentarse
+159|paraguas
+160|prestar
+161|viento
+162|resfriado, gripa
+163|persona (honorífico); manera de hacer
+164|familia
+165|katakana
+166|mes (del año)
+167|escuela
+168|taza
+169|hogar; familia
+170|esquina
+171|bolso, maleta
+172|florero
+173|ponerse (en la cabeza)
+174|papel
+175|cámara
+176|martes
+177|picante; salado
+178|cuerpo; salud
+179|pedir prestado
+180|mostrar (sentimiento)
+181|ligero, liviano
+182|curry
+183|calendario
+184|río
+185|lado
+186|lindo, tierno
+187|kanji
+188|árbol, madera
+189|amarillo (sustantivo)
+190|amarillo
+191|apagarse, desaparecer
+192|oír, escuchar; preguntar
+193|norte
+194|guitarra
+195|sucio
+196|cafetería
+197|estampilla
+198|tiquete, boleto
+199|ayer
+200|nueve
+201|carne de res
+202|leche
+203|hoy
+204|salón de clase
+205|hermanos
+206|el año pasado
+207|que no gusta, odiado
+208|cortar; colgar (teléfono)
+209|ponerse (ropa de arriba)
+210|bonito; limpio
+211|kilo (kilogramo)
+212|kilómetro
+213|banco
+214|viernes
+215|nueve
+216|medicina
+217|por favor, deme
+218|fruta
+219|boca
+220|zapatos
+221|medias, calcetines
+222|país
+223|nublado
+224|nublarse
+225|oscuro
+226|aproximadamente
+227|clase (grupo)
+228|gramo
+229|venir
+230|carro
+231|negro (sustantivo)
+232|negro; oscuro
+233|policía
+234|esta mañana
+235|borrar; apagar
+236|excelente; suficiente, no gracias
+237|matrimonio, casarse
+238|lunes
+239|entrada (de casa)
+240|ánimo, salud; bien
+241|contador de objetos pequeños
+242|cinco
+243|idioma; palabra
+244|parque
+245|intersección, cruce
+246|té negro
+247|caseta de policía
+248|voz
+249|abrigo; cancha
+250|café
+251|aquí
+252|tarde, p.m.
+253|nueve días; día 9 del mes
+254|nueve (cosas)
+255|mañana, a.m.
+256|responder
+257|por aquí (formal); esta persona
+258|por aquí; este lado
+259|vaso
+260|este año
+261|palabra; idioma; expresión
+262|niño(s), hijo(s)
+263|este, esta
+264|arroz cocido; comida
+265|copiar
+266|estar en apuros
+267|esto
+268|alrededor de (hora)
+269|este mes
+270|esta semana
+271|así, como esto
+272|esta noche
+273|¡bueno!, ¡vamos!
+274|años de edad
+275|billetera
+276|pescado, pez
+277|adelante; antes, previo
+278|florecer
+279|redacción, composición
+280|abrir (paraguas), levantar
+281|contador de libros
+282|revista
+283|azúcar
+284|frío (clima)
+285|dentro de dos años
+286|señor/señora ~ (sufijo)
+287|tres
+288|paseo, caminata
+289|cuatro
+290|la hora ~ (en punto)
+291|sal
+292|sin embargo, pero
+293|tiempo
+294|~ horas
+295|trabajo
+296|diccionario
+297|silencioso, tranquilo
+298|abajo, debajo
+299|siete
+300|pregunta
+301|bicicleta
+302|automóvil
+303|morir
+304|diccionario
+305|uno mismo
+306|cerrarse
+307|cerrar
+308|amarrar, apretar
+309|bueno, entonces
+310|foto
+311|camisa
+312|ducha
+313|diez
+314|durante, en medio de
+315|~ semanas
+316|clase (lección)
+317|tarea
+318|hábil, bueno para
+319|resistente; sano
+320|salsa de soya
+321|comedor, cafetería
+322|saber, conocer
+323|blanco (sustantivo)
+324|blanco
+325|contador de personas
+326|periódico
+327|miércoles
+328|aspirar; fumar
+329|falda
+330|que gusta
+331|pasado de; demasiado
+332|poco, pocos
+333|enseguida
+334|un poco
+335|fresco (clima)
+336|de a ~ (cada vez)
+337|calentador
+338|cuchara
+339|deporte
+340|pantalón
+341|vivir, residir
+342|hacer
+343|sentarse
+344|estatura; espalda
+345|alumno
+346|suéter
+347|jabón
+348|traje de hombre
+349|estrecho
+350|cero
+351|mil
+352|el mes pasado
+353|la semana pasada
+354|profesor; doctor
+355|lavado de ropa
+356|todo
+357|así es; sí
+358|limpieza
+359|y, y entonces
+360|ahí, ese lugar
+361|por ahí (formal)
+362|por ahí
+363|afuera
+364|ese, esa
+365|al lado; soba (fideos)
+366|cielo
+367|eso
+368|y luego, después
+369|entonces, bueno...
+370|contador de vehículos y máquinas
+371|universidad
+372|embajada
+373|está bien, no te preocupes
+374|que encanta
+375|importante
+376|cocina
+377|muy; difícil, terrible
+378|alto; caro
+379|solo ~
+380|mucho, muchos
+381|taxi
+382|sacar; entregar
+383|sufijo plural (personas)
+384|pararse, estar de pie
+385|largo, altura (vertical)
+386|edificio
+387|divertido, agradable
+388|pedir (un favor)
+389|cigarrillo, tabaco
+390|probablemente, tal vez
+391|comida
+392|comer
+393|huevo
+394|quién
+395|alguien
+396|cumpleaños
+397|poco a poco
+398|pequeño
+399|pequeño (ante sustantivo)
+400|cerca
+401|ser diferente; estar mal
+402|cerca, los alrededores
+403|metro (tren)
+404|mapa
+405|(mi) padre
+406|café (color)
+407|tazón de arroz
+408|durante ~
+409|justo, exactamente
+410|un poco
+411|un día; día 1 del mes
+412|usar
+413|cansarse
+414|siguiente
+415|llegar
+416|escritorio
+417|hacer, crear
+418|encender; prender
+419|trabajar (para)
+420|aburrido; insignificante
+421|frío (al tacto)
+422|fuerte
+423|mano
+424|cinta
+425|grabadora
+426|mesa
+427|salir
+428|carta
+429|poder, ser capaz
+430|salida
+431|examen
+432|entonces, bueno
+433|tienda por departamentos
+434|pero
+435|salir; aparecer
+436|televisión
+437|clima, tiempo
+438|electricidad; luz
+439|tren eléctrico
+440|teléfono
+441|puerta (japonesa)
+442|veces; grados
+443|puerta
+444|baño
+445|cómo
+446|por qué
+447|por favor, adelante
+448|animal
+449|gracias; de alguna manera
+450|diez
+451|lejos
+452|diez días; día 10 del mes
+453|cuando ~
+454|a veces
+455|reloj
+456|dónde
+457|lugar
+458|año; edad
+459|biblioteca
+460|cuál; dónde (formal)
+461|cuál (de dos)
+462|muy
+463|quién (formal)
+464|al lado, vecino
+465|cuál (ante sustantivo)
+466|volar, saltar
+467|detenerse
+468|amigo
+469|sábado
+470|pájaro; pollo
+471|carne de pollo
+472|tomar, agarrar
+473|tomar (fotos), filmar
+474|cuál
+475|qué tipo de
+476|no hay, no tener
+477|cuchillo
+478|adentro, en medio
+479|largo
+480|cantar, maullar (animales)
+481|perder (algo)
+482|por qué
+483|verano
+484|vacaciones de verano
+485|etcétera
+486|siete (cosas)
+487|qué
+488|siete días; día 7 del mes
+489|nombre
+490|aprender (de alguien)
+491|hacer fila
+492|alinear, poner en fila
+493|volverse, llegar a ser
+494|qué ~, cuántos ~
+495|dos
+496|animado, concurrido
+497|carne
+498|oeste
+499|día ~ del mes; ~ días
+500|domingo
+501|equipaje
+502|noticias
+503|jardín
+504|contador de personas
+505|quitarse (ropa)
+506|tibio
+507|corbata
+508|gato
+509|dormir, acostarse
+510|~ años
+511|cuaderno
+512|subir, escalar
+513|bebida
+514|beber, tomar
+515|subirse (a un vehículo)
+516|diente
+517|fiesta
+518|sí
+519|contador de vasos/tazas
+520|cenicero
+521|entrar
+522|postal
+523|ponerse (zapatos, pantalón)
+524|caja
+525|puente
+526|palillos
+527|empezar (algo)
+528|comienzo, principio
+529|por primera vez
+530|correr
+531|bus
+532|mantequilla
+533|20 años de edad
+534|trabajar
+535|ocho
+536|veinte días; día 20 del mes
+537|flor
+538|nariz
+539|conversación, historia
+540|hablar
+541|(mi) madre
+542|temprano
+543|rápido
+544|primavera
+545|pegar
+546|despejado (clima)
+547|despejarse
+548|media (y media)
+549|noche
+550|número ~, el ~ mejor
+551|pan
+552|pañuelo
+553|número
+554|cena
+555|mitad
+556|este (punto cardinal)
+557|contador de animales pequeños
+558|halar, jalar; restar
+559|tocar (instrumento de cuerda o piano)
+560|bajo
+561|avión
+562|izquierda
+563|persona
+564|uno (cosa)
+565|un mes
+566|una persona; solo
+567|tiempo libre
+568|cien
+569|hospital
+570|enfermedad
+571|hiragana
+572|mediodía, día
+573|almuerzo
+574|amplio, ancho
+575|rollo de película
+576|sobre (de carta)
+577|piscina
+578|tenedor
+579|soplar
+580|ropa
+581|dos (cosas)
+582|carne de cerdo
+583|dos personas
+584|dos días; día 2 del mes
+585|gordo, grueso
+586|invierno
+587|caer (lluvia, nieve)
+588|viejo (cosas)
+589|~ minutos
+590|oración, texto
+591|página
+592|torpe, malo para
+593|cama
+594|mascota
+595|habitación, cuarto
+596|zona, alrededores
+597|esfero, pluma
+598|estudio, estudiar
+599|conveniente, práctico
+600|sombrero, gorra
+601|esfero, bolígrafo
+602|otro, lo demás
+603|bolsillo
+604|querer (algo)
+605|buzón
+606|delgado, fino
+607|botón
+608|hotel
+609|libro
+610|contador de cosas largas
+611|estantería
+612|verdad, real
+613|contador de cosas planas
+614|todas las mañanas
+615|todos los meses
+616|todas las semanas
+617|todos los días
+618|todos los años
+619|todas las noches
+620|antes; delante
+621|delante de ~; hace ~
+622|doblar, girar
+623|feo (sabor), malo
+624|también; otra vez
+625|todavía
+626|pueblo, ciudad
+627|esperar
+628|derecho, recto
+629|fósforo
+630|ventana
+631|redondo
+632|diez mil
+633|pluma estilográfica
+634|cepillar (dientes); pulir
+635|derecha
+636|corto
+637|agua
+638|tienda
+639|mostrar
+640|camino, calle
+641|tres días; día 3 del mes
+642|tres (cosas)
+643|verde
+644|todos ustedes
+645|sur
+646|oreja, oído
+647|ver, mirar
+648|todos
+649|seis días; día 6 del mes
+650|el otro lado, allá
+651|difícil
+652|seis (cosas)
+653|aldea, pueblo
+654|ojo
+655|metro (medida)
+656|gafas
+657|ya; otra vez; más
+658|jueves
+659|¿aló? (teléfono)
+660|tener, sostener, llevar
+661|más
+662|cosa
+663|portón
+664|problema; pregunta
+665|tienda de ~
+666|verdulería
+667|verdura
+668|fácil
+669|barato
+670|descanso; día libre
+671|descansar; faltar
+672|ocho (cosas)
+673|montaña
+674|hacer; dar (a inferiores)
+675|atardecer
+676|cena
+677|oficina de correos
+678|anoche
+679|famoso
+680|nieve
+681|despacio, con calma
+682|ocho días; día 8 del mes
+683|ropa occidental
+684|a menudo; bien
+685|al lado; ancho
+686|cuatro días; día 4 del mes
+687|cuatro (cosas)
+688|llamar; invitar
+689|leer
+690|noche
+691|débil
+692|el próximo mes
+693|la próxima semana
+694|el próximo año
+695|radio
+696|radiograbadora
+697|espléndido
+698|estudiante extranjero
+699|padres
