@@ -10,6 +10,22 @@
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const addDays = (k, n) => { const [y, m, d] = k.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n).getTime()); };
 
+  // ---------- Íconos (SVG en línea, sin dependencias) ----------
+  const IC = {
+    flame: '<path d="M12 3c1 3.5 5 5.6 5 10a5 5 0 0 1-10 0c0-2 1-3.6 2-4.5.3 1.5 1 2.5 2 3 0-3-.2-5.5 1-8.5z"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    vol: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', ext: '<path d="M7 17L17 7M8 7h9v9"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="18" r=".8"/>',
+    save: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/>'
+  };
+  const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+  const keys = pairs => `<div class="keys">${pairs.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('')}</div>`;
+
   // ---------- Estado ----------
   const DEFAULTS = {
     v: 1, cards: {}, custom: [], lists: [], days: {}, frozen: {},
@@ -39,6 +55,11 @@
   const cardsOf = id => [S.cards[id + ':r'], S.cards[id + ':p']].filter(Boolean);
   const lapses = id => cardsOf(id).reduce((a, c) => a + (c.lapses || 0), 0);
   const isHard = id => lapses(id) >= 3;
+  function wordOfDay() {
+    const d = new Date(), seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+    const pool = window.VOCAB.filter(v => v.w.length > 1 && !/[～〜]/.test(v.w));
+    return pool[(seed * 7919) % pool.length];
+  }
 
   // ---------- Racha ----------
   function touchStreak() {
@@ -50,29 +71,30 @@
     while (d < today) { missing.push(d); d = addDays(d, 1); }
     if (missing.length && missing.length <= st.freezes) {
       missing.forEach(k => S.frozen[k] = 1); st.freezes -= missing.length; st.last = y;
-      toast('❄ Usaste ' + missing.length + ' congelador' + (missing.length > 1 ? 'es' : '') + ' de racha');
+      toast('Racha protegida: se usó ' + missing.length + ' congelador' + (missing.length > 1 ? 'es' : ''));
     } else if (missing.length) { st.count = 0; st.last = null; }
     save();
   }
   function countAnswer(n = 1) {
-    const k = dayKey(); S.days[k] = (S.days[k] || 0) + n;
+    const k = dayKey(); S.days[k] = Math.max(0, (S.days[k] || 0) + n);
     const st = S.streak;
-    if (S.days[k] >= S.settings.goal && st.last !== k) {
+    if (n > 0 && S.days[k] >= S.settings.goal && st.last !== k) {
       st.count = st.last === addDays(k, -1) ? st.count + 1 : 1; st.last = k;
-      if (st.count % 7 === 0 && st.freezes < 2) { st.freezes++; toast('🔥 ' + st.count + ' días · ganaste un congelador ❄'); }
-      else toast('🔥 Meta del día cumplida · racha de ' + st.count);
+      if (st.count % 7 === 0 && st.freezes < 2) { st.freezes++; toast(st.count + ' días seguidos · +1 congelador de racha'); }
+      else toast('Meta diaria cumplida · racha de ' + st.count + (st.count === 1 ? ' día' : ' días'));
     }
     save(); renderStreak();
   }
   function renderStreak() {
-    const st = S.streak, met = st.last === dayKey();
-    $('#streak').innerHTML = `<span style="opacity:${met ? 1 : .55}">🔥 ${st.count}</span>${st.freezes ? `<span class="ice">❄${st.freezes}</span>` : ''}`;
-    $('#streak').title = met ? 'Meta de hoy cumplida' : `Hoy: ${S.days[dayKey()] || 0}/${S.settings.goal} respuestas`;
+    const st = S.streak, met = st.last === dayKey(), el = $('#streak');
+    el.classList.toggle('off', !met);
+    el.innerHTML = `<span class="fl">${ic('flame')}</span>${st.count}${st.freezes ? `<span class="ice">${ic('snow')}${st.freezes}</span>` : ''}`;
+    el.title = met ? 'Meta de hoy cumplida' : `Hoy: ${S.days[dayKey()] || 0} / ${S.settings.goal}`;
   }
 
   // ---------- Utilidades UI ----------
   let toastT;
-  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2600); }
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.animation = 'none'; t.offsetHeight; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2600); }
   function openModal(html, onMount) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); onMount && onMount($('#modal-box')); }
   function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
   $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
@@ -87,10 +109,10 @@
   const jisho = v => 'https://jisho.org/search/' + encodeURIComponent(v.w.replace(/[～〜]/g, ''));
   const sizeCls = w => w.length > 6 ? 'sm' : w.length > 4 ? 'md' : '';
   const typeName = t => ({ v1: 'verbo ichidan', 'vs-i': 'verbo する', vs: 'sustantivo + する', vk: 'verbo くる', 'adj-i': 'adjetivo い', 'adj-ii': 'adjetivo い', 'adj-na': 'adjetivo な' }[t] || (t && t.startsWith('v5') ? 'verbo godan' : ''));
-  // Tecla romaji -> kana en vivo dentro de un input
+  const typingNow = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT') && !a.disabled; };
   function kanaInput(el, targetKata) {
     el.addEventListener('input', () => {
-      const pos = el.value.length; let k = Kana.toKana(el.value, false);
+      let k = Kana.toKana(el.value, false);
       if (targetKata) k = Kana.toKata(k);
       if (k !== el.value) el.value = k;
     });
@@ -101,12 +123,14 @@
     const opts = [v.r, v.w].concat((v.r || '').split(/[;；]/)).map(x => Kana.norm(x.replace(/[～〜()（）]/g, '')));
     return opts.includes(a);
   }
+  const verdictHTML = (ok, extra) => `${ic(ok ? 'check' : 'x')}${ok ? 'Correcto' : extra || 'Incorrecto'}`;
 
   // ---------- Navegación ----------
   let tab = 'study', session = null;
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { if (session) endSession(); go(b.dataset.tab); });
   function go(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); }
   function render() { session = null; ({ study: renderHome, lists: renderLists, discover: renderDiscover }[tab])(); }
+  $('#btn-settings').innerHTML = ic('gear');
   $('#btn-settings').onclick = openSettings;
 
   // ---------- Inicio (Estudiar) ----------
@@ -124,48 +148,65 @@
     const today = S.days[dayKey()] || 0, pct = Math.min(100, today / set.goal * 100);
     const tomorrow = Object.values(S.cards).filter(c => c.due <= FSRS.startOfDay(Date.now()) + 2 * FSRS.DAY).length - due;
     const n5 = window.VOCAB.filter(v => v.lv === 'N5'), n4 = window.VOCAB.filter(v => v.lv === 'N4');
-    const srcOpts = [['N5', 'JLPT N5'], ['N4', 'JLPT N4'], ['ALL', 'N5 + N4']].concat(S.lists.map(l => ['L' + l.id, 'Lista: ' + l.name]));
+    const srcOpts = [['N5', 'JLPT N5'], ['N4', 'JLPT N4'], ['ALL', 'N5 + N4']].concat(S.lists.map(l => ['L' + l.id, l.name]));
     const needBackup = Object.keys(S.cards).length > 20 && Date.now() - S.lastBackup > 7 * FSRS.DAY;
+    const w = wordOfDay();
+    const mode = (a, k, t, d, extra = '', cls = '') => `<div role="button" tabindex="0" class="mode ${cls}" data-a="${a}"><span class="k">${k}</span><span class="t">${t}</span><span class="d">${d}</span>${extra}<span class="go">${ic('right')}</span></div>`;
     app.innerHTML = `<div class="wrap">
-      ${needBackup ? `<div class="banner">💾 Tu progreso vive solo en este navegador. Haz una copia de seguridad de vez en cuando.<button class="btn small" data-a="export">Descargar copia</button></div>` : ''}
+      ${needBackup ? `<div class="banner">El progreso se guarda solo en este navegador. Última copia: ${S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('es') : 'nunca'}.<button class="btn small" data-a="export">${ic('save')}Exportar copia</button></div>` : ''}
       <div class="home">
         <div class="side">
           <div class="panel">
             <h3>Racha</h3>
-            <div class="streak-big">🔥 ${S.streak.count}<small>${S.streak.count === 1 ? 'día' : 'días'}${S.streak.freezes ? ' · ❄ ' + S.streak.freezes : ''}</small></div>
+            <div class="streak-big">${ic('flame')}${S.streak.count}<small>${S.streak.count === 1 ? 'día' : 'días'}</small></div>
             <div class="bar ${pct >= 100 ? 'good' : ''}"><div style="width:${pct}%"></div></div>
-            <div class="muted" style="font-size:13px">Hoy ${today} / ${set.goal} respuestas</div>
+            <div class="sub-line"><span>Hoy ${today} / ${set.goal}</span>${S.streak.freezes ? `<span class="ice" title="Congeladores de racha">${ic('snow')}${S.streak.freezes}</span>` : ''}</div>
             <div class="heat">${heatmap()}</div>
           </div>
           <div class="panel">
             <h3>Progreso</h3>
             <div class="stats">
-              <div class="stat"><b>${learned}</b><span>palabras aprendidas</span></div>
-              <div class="stat"><b>${Math.max(0, tomorrow)}</b><span>repasos mañana</span></div>
-              <div class="stat"><b>${n5.filter(v => isLearned(v.id)).length}<span> / ${n5.length}</span></b><span>N5</span></div>
-              <div class="stat"><b>${n4.filter(v => isLearned(v.id)).length}<span> / ${n4.length}</span></b><span>N4</span></div>
+              <div class="stat"><b>${learned}</b><span>Aprendidas</span></div>
+              <div class="stat"><b>${Math.max(0, tomorrow)}</b><span>Repasos mañana</span></div>
+              <div class="stat"><b>${n5.filter(v => isLearned(v.id)).length}<em> / ${n5.length}</em></b><span>JLPT N5</span></div>
+              <div class="stat"><b>${n4.filter(v => isLearned(v.id)).length}<em> / ${n4.length}</em></b><span>JLPT N4</span></div>
             </div>
           </div>
         </div>
-        <div class="modes">
-          <div role="button" tabindex="0" class="mode big ${due ? '' : 'dim'}" data-a="review"><span class="k">復習</span><span class="t">Repasar</span><span class="d">${due ? 'Tarjetas que toca repasar hoy, según tu memoria.' : 'Nada pendiente por ahora. ¡Bien!'}</span><span class="n">${due}</span></div>
-          <div role="button" tabindex="0" class="mode" data-a="learn"><span class="k">新しい</span><span class="t">Aprender nuevas</span><span class="d">Lote de ${Math.min(set.newPer, pool.length)} palabras · quedan ${pool.length}</span>
-            <select id="src" title="Fuente de palabras nuevas">${srcOpts.map(([v, n]) => `<option value="${v}" ${v === src ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-          <div role="button" tabindex="0" class="mode" data-a="free"><span class="k">自由</span><span class="t">Práctica libre</span><span class="d">Tus listas, solas o combinadas. No cambia tu calendario de repasos.</span>${hard ? `<span class="n" style="font-size:15px">${hard} difíciles</span>` : ''}</div>
-          <div role="button" tabindex="0" class="mode" data-a="conj"><span class="k">活用</span><span class="t">Conjugación</span><span class="d">Formas ます, て, ない, pasado… de verbos y adjetivos.</span></div>
-          <div role="button" tabindex="0" class="mode" data-a="kana"><span class="k">かな</span><span class="t">Kana rápido</span><span class="d">60 segundos leyendo palabras. Mejor: ${S.kanaBest[set.kanaMode] || 0}</span></div>
+        <div class="main-col">
+          <div class="modes">
+            ${mode('review', '復習', 'Repasar', due ? 'Tarjetas pendientes' : 'Al día', `<span class="n">${due}</span>`, 'big ' + (due ? 'hero' : 'dim'))}
+            <div role="button" tabindex="0" class="mode" data-a="learn"><span class="k">新</span><span class="t">Aprender</span><span class="d">${Math.min(set.newPer, pool.length)} nuevas · ${pool.length} restantes</span>
+              <select id="src" title="Fuente">${srcOpts.map(([v, n]) => `<option value="${v}" ${v === src ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+            ${mode('free', '自由', 'Práctica libre', 'Por listas', hard ? `<span class="n chip">${hard} difíciles</span>` : '')}
+            ${mode('conj', '活用', 'Conjugación', 'Verbos y adjetivos')}
+            ${mode('kana', 'かな', 'Kana rápido', `Sprint de 60 s · récord ${S.kanaBest[set.kanaMode] || 0}`)}
+          </div>
+          <div class="panel">
+            <h3>Palabra del día<span class="tag">${esc(w.lv)}</span></h3>
+            <div class="wotd-strip">
+              <div class="word jp">${esc(w.w)}</div>
+              <div class="info"><div class="reading">${w.w !== w.r ? esc(w.r) : ''}</div><div class="meaning">${esc(w.es)}</div></div>
+              <div class="tools"><button class="btn small ghost" data-a="wsay" title="Escuchar">${ic('vol')}</button><button class="btn small" data-a="wadd">${ic('plus')}Lista</button><a class="btn small ghost" href="${jisho(w)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a></div>
+            </div>
+          </div>
         </div>
       </div></div>`;
-    const sel = $('#src'); sel.onclick = e => e.stopPropagation();
+    const sel = $('#src'); sel.onclick = e => e.stopPropagation(); sel.onkeydown = e => e.stopPropagation();
     sel.onchange = () => { set.src = sel.value; save(); renderHome(); };
-    app.querySelectorAll('[data-a]').forEach(b => b.onclick = e => {
-      const a = b.dataset.a;
-      if (a === 'review') { if (due) startReview(); else toast('No tienes repasos pendientes.'); }
+    const act = a => {
+      if (a === 'review') { if (due) startReview(); else toast('No hay repasos pendientes.'); }
       if (a === 'learn') startLearn();
       if (a === 'free') freeDialog();
       if (a === 'conj') conjDialog();
       if (a === 'kana') kanaDialog();
       if (a === 'export') exportData();
+      if (a === 'wsay') say(w);
+      if (a === 'wadd') addToListPrompt(w);
+    };
+    app.querySelectorAll('[data-a]').forEach(b => {
+      b.onclick = () => act(b.dataset.a);
+      if (b.classList.contains('mode')) b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(b.dataset.a); } };
     });
   }
   function heatmap() {
@@ -173,24 +214,26 @@
     let out = '', d = start;
     while (d <= today) {
       const n = S.days[d] || 0, g = S.settings.goal;
-      const cls = S.frozen[d] ? 'fz' : n >= g * 2 ? 'l3' : n >= g ? 'l2' : n > 0 ? 'l1' : '';
-      out += `<i class="${cls}" title="${d}: ${n}${S.frozen[d] ? ' (congelado)' : ''}"></i>`; d = addDays(d, 1);
+      const cls = (S.frozen[d] ? 'fz' : n >= g * 2 ? 'l3' : n >= g ? 'l2' : n > 0 ? 'l1' : '') + (d === today ? ' today' : '');
+      out += `<i class="${cls}" title="${d} · ${n}${S.frozen[d] ? ' · congelado' : ''}"></i>`; d = addDays(d, 1);
     }
     return out;
   }
 
   // ---------- Motor de sesión ----------
   function sessionShell(title) {
-    app.innerHTML = `<div class="session"><div class="s-top"><button class="icon" id="s-exit" title="Salir (Esc)">✕</button><span>${esc(title)}</span><div class="bar"><div id="s-prog" style="width:0"></div></div><span id="s-count"></span></div>
+    app.innerHTML = `<div class="session"><div class="s-top"><button class="icon" id="s-exit" title="Salir (Esc)">${ic('x')}</button><span class="title">${esc(title)}</span><div class="bar"><div id="s-prog" style="width:0"></div></div><span id="s-count"></span><button class="icon hidden" id="s-undo" title="Deshacer (←)">${ic('undo')}</button></div>
       <div class="s-body" id="s-body"></div><div class="s-foot" id="s-foot"></div></div>`;
     $('#s-exit').onclick = () => endSession();
   }
+  function setUndo(fn) { const b = $('#s-undo'); if (!b) return; session.onBack = fn; b.classList.toggle('hidden', !fn); b.onclick = fn; }
   function setProgress(done, total, extra) { $('#s-prog').style.width = (total ? done / total * 100 : 0) + '%'; $('#s-count').textContent = extra != null ? extra : done + ' / ' + total; }
-  function endSession() { if (session && session.timer) clearInterval(session.timer); session = null; speechSynthesis && speechSynthesis.cancel(); go('study'); }
+  function endSession() { if (session && session.timer) clearInterval(session.timer); session = null; 'speechSynthesis' in window && speechSynthesis.cancel(); go('study'); }
   document.addEventListener('keydown', e => {
     if (!$('#modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); return; }
     if (!session) return;
     if (e.key === 'Escape') { e.preventDefault(); endSession(); return; }
+    if ((e.key === 'ArrowLeft' || (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey))) && session.onBack && !typingNow()) { e.preventDefault(); session.onBack(); return; }
     session.onKey && session.onKey(e);
   });
   function distractors(v, n, field) {
@@ -201,40 +244,39 @@
     while (out.length < n && pool.length) { const x = pick(pool); if (!seen.has(x[field])) { seen.add(x[field]); out.push(x); } }
     return out;
   }
-  // Pregunta de opción múltiple. dir 'r' = japonés -> significado; 'p' = significado -> japonés
-  function askChoice(v, dir, done) {
+  // Opción múltiple. dir 'r' = japonés -> significado; 'p' = significado -> japonés
+  function askChoice(v, dir, doneCb) {
     const opts = shuffle([v].concat(distractors(v, 3, dir === 'r' ? 'es' : 'w')));
     const body = $('#s-body'), foot = $('#s-foot');
     body.innerHTML = dir === 'r'
-      ? `<span class="tag dir">¿Qué significa?</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r && S.settings.showReading ? esc(v.r) : ''}</div>`
-      : `<span class="tag dir">¿Cómo se dice?</span><div class="meaning">${esc(v.es)}</div>${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
+      ? `<span class="tag dir">Significado</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r && S.settings.showReading ? esc(v.r) : ''}</div>`
+      : `<span class="tag dir">Palabra</span><div class="meaning">${esc(v.es)}</div>${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
     foot.innerHTML = `<div class="choices">${opts.map((o, i) => `<button class="choice ${dir === 'p' ? 'jp' : ''}" data-i="${i}"><span class="num">${i + 1}</span>${esc(dir === 'r' ? o.es : o.w)}</button>`).join('')}</div>`;
     if (dir === 'r' && S.settings.autoAudio) say(v);
-    let answered = false;
+    let answered = false, fired = false;
+    const done = ok => { if (!fired) { fired = true; doneCb(ok); } };
     const choose = i => {
       if (answered) return; answered = true;
-      const ok = opts[i].id === v.id || (dir === 'r' ? opts[i].es === v.es : opts[i].w === v.w);
-      const btns = foot.querySelectorAll('.choice');
+      const ok = dir === 'r' ? opts[i].es === v.es : opts[i].w === v.w;
+      const box = foot.querySelector('.choices'), btns = box.querySelectorAll('.choice');
+      box.classList.add('done');
       btns.forEach((b, j) => { if (opts[j] === v) b.classList.add('ok'); });
       if (!ok) btns[i].classList.add('no');
-      body.innerHTML = `<div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>`;
+      body.innerHTML = `<span class="verdict ${ok ? 'ok' : 'no'}">${verdictHTML(ok)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>`;
       if (dir === 'p' && S.settings.autoAudio) say(v);
       session.onKey = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(ok); } };
-      setTimeout(() => { if (ok && session) done(ok); }, 700);
-      if (!ok) foot.insertAdjacentHTML('beforeend', `<div class="hint" style="width:100%">Enter para seguir</div>`);
-      answered = true;
+      if (ok) setTimeout(() => { if (session) done(ok); }, 750);
+      else foot.insertAdjacentHTML('beforeend', keys([['Enter', 'continuar']]));
     };
-    let fired = false; const once = f => (...a) => { if (!fired) { fired = true; f(...a); } };
-    done = once(done);
     foot.querySelectorAll('.choice').forEach(b => b.onclick = () => choose(+b.dataset.i));
     session.onKey = e => { const n = +e.key; if (n >= 1 && n <= 4) choose(n - 1); };
   }
-  // Pregunta escrita: significado -> japonés (romaji se convierte en kana)
-  function askTyping(v, done, opts = {}) {
+  // Escritura: significado -> japonés (romaji se convierte en kana)
+  function askTyping(v, done) {
     const body = $('#s-body'), foot = $('#s-foot');
-    body.innerHTML = `<span class="tag dir">Escribe en japonés</span><div class="meaning">${esc(v.es)}</div>${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}
-      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="escribe en romaji…"><div class="verdict" id="verdict"></div><div class="reading" id="reveal"></div>`;
-    foot.innerHTML = opts.footer || `<span class="hint">Enter para comprobar · Tab = no sé</span>`;
+    body.innerHTML = `<span class="tag dir">Escritura</span><div class="meaning">${esc(v.es)}</div>${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}
+      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="romaji o kana"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
+    foot.innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
     const inp = $('#ans'); kanaInput(inp); inp.focus();
     let checked = false;
     const check = giveUp => {
@@ -242,8 +284,8 @@
       finalKana(inp);
       const ok = !giveUp && matches(inp.value, v);
       inp.classList.add(ok ? 'ok' : 'no'); inp.disabled = true;
-      $('#verdict').className = 'verdict ' + (ok ? 'ok' : 'no'); $('#verdict').textContent = ok ? '¡Correcto!' : giveUp ? 'Respuesta:' : 'No exactamente. Respuesta:';
-      $('#reveal').innerHTML = `<span class="word ${sizeCls(v.w)}" style="font-size:44px">${esc(v.w)}</span>${v.w !== v.r ? '<br>' + esc(v.r) : ''}`;
+      const vd = $('#verdict'); vd.className = 'verdict ' + (ok ? 'ok' : 'no'); vd.innerHTML = verdictHTML(ok, giveUp ? 'Respuesta' : '');
+      $('#reveal').innerHTML = `<span class="word ${sizeCls(v.w)}" style="font-size:42px">${esc(v.w)}</span>${v.w !== v.r ? '<br>' + esc(v.r) : ''}`;
       if (S.settings.autoAudio) say(v);
       done(ok, inp.value);
     };
@@ -251,30 +293,34 @@
       if (e.key === 'Enter' && !checked) { e.preventDefault(); check(false); }
       else if (e.key === 'Tab' && !checked) { e.preventDefault(); check(true); }
     };
-    return { check };
   }
-  function summary(title, lines, again) {
+  function continueBtn(next, extra = '') {
+    $('#s-foot').innerHTML = `<button class="btn primary" id="go">Continuar <kbd>Enter</kbd></button>${extra}`;
+    $('#go').onclick = next; session.onKey = e => { if (e.key === 'Enter') { e.preventDefault(); next(); } };
+  }
+  function summary(title, nums, lines, again) {
+    setUndo(null);
     session.onKey = e => { if (e.key === 'Enter') { e.preventDefault(); again ? again() : endSession(); } };
-    $('#s-body').innerHTML = `<div class="summary"><div class="big">${esc(title)}</div>${lines.map(l => `<div class="muted">${l}</div>`).join('')}</div>`;
-    $('#s-foot').innerHTML = `${again ? `<button class="btn" id="s-again">Otra ronda<kbd>Enter</kbd></button>` : ''}<button class="btn ${again ? '' : 'primary'}" id="s-done">Volver${again ? '' : '<kbd>Enter</kbd>'}</button>`;
+    $('#s-body').innerHTML = `<div class="summary"><div class="big">${esc(title)}</div>
+      <div class="nums">${nums.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${lines.map(l => `<div class="misses">${l}</div>`).join('')}</div>`;
+    $('#s-foot').innerHTML = `<button class="btn" id="s-done">Inicio</button>${again ? `<button class="btn primary" id="s-again">Otra ronda <kbd>Enter</kbd></button>` : ''}`;
     $('#s-done').onclick = () => endSession(); if (again) $('#s-again').onclick = again;
   }
-  // Botón para agregar la palabra actual a una lista
-  function listButton(v) {
-    return `<div style="position:relative"><button class="btn small ghost" id="addlist">+ Lista<kbd>L</kbd></button></div>`;
-  }
+  // Agregar la palabra actual a una lista
+  const listButton = () => `<div style="position:relative"><button class="btn small ghost" id="addlist">${ic('plus')}Lista <kbd>L</kbd></button></div>`;
   function bindListButton(v) {
-    const b = $('#addlist'); if (!b) return;
+    const b = $('#addlist'); if (!b) return () => {};
     const open = () => {
       const old = document.querySelector('.pop'); if (old) { old.remove(); return; }
       const pop = document.createElement('div'); pop.className = 'pop';
-      pop.innerHTML = S.lists.map(l => `<button data-l="${l.id}">${l.items.includes(v.id) ? '✓ ' : ''}${esc(l.name)}</button>`).join('') + `<button data-l="new">+ Nueva lista…</button>`;
+      pop.innerHTML = S.lists.map(l => `<button data-l="${l.id}" class="${l.items.includes(v.id) ? 'on' : ''}">${l.items.includes(v.id) ? ic('check') : ic('list')}${esc(l.name)}</button>`).join('') + `<button data-l="new">${ic('plus')}Nueva lista…</button>`;
       b.parentNode.appendChild(pop);
       pop.querySelectorAll('button').forEach(x => x.onclick = () => {
         let l;
-        if (x.dataset.l === 'new') { const name = prompt('Nombre de la lista'); if (!name) return; l = newList(name); }
+        if (x.dataset.l === 'new') { const name = prompt('Nombre de la lista'); if (!name || !name.trim()) return; l = newList(name); }
         else l = S.lists.find(l => l.id == x.dataset.l);
-        if (!l.items.includes(v.id)) { l.items.push(v.id); toast('Agregada a «' + l.name + '»'); } else { l.items = l.items.filter(i => i !== v.id); toast('Quitada de «' + l.name + '»'); }
+        if (!l.items.includes(v.id)) { l.items.push(v.id); toast('Agregada a ' + l.name); } else { l.items = l.items.filter(i => i !== v.id); toast('Quitada de ' + l.name); }
         S.settings.lastList = l.id; save(); pop.remove();
       });
     };
@@ -284,28 +330,31 @@
 
   // ---------- Repaso (SRS) ----------
   function startReview() {
-    const keys = shuffle(dueKeys()).sort((a, b) => (S.cards[a].st === 'relearn') - (S.cards[b].st === 'relearn'));
-    session = { queue: keys, done: 0, total: keys.length, again: 0, start: Date.now() };
+    const ks = shuffle(dueKeys()).sort((a, b) => (S.cards[a].st === 'relearn') - (S.cards[b].st === 'relearn'));
+    session = { queue: ks, done: 0, total: ks.length, again: 0, start: Date.now(), history: [] };
     sessionShell('Repaso'); nextReview();
   }
   function nextReview() {
     const s = session; if (!s) return;
-    setProgress(s.done, s.total, s.done + ' / ' + s.total + (s.queue.length > s.total - s.done ? ' (+' + (s.queue.length - (s.total - s.done)) + ')' : ''));
-    if (!s.queue.length) { renderStreak(); return summary('お疲れ様！', [`${s.done} repasos · ${s.again} para repetir`, `${Math.round((Date.now() - s.start) / 60000)} min`]); }
+    const extra = s.queue.length - (s.total - s.done);
+    setProgress(s.done, s.total, s.done + ' / ' + s.total + (extra > 0 ? '  +' + extra : ''));
+    setUndo(s.history.length ? undoReview : null);
+    if (!s.queue.length) { renderStreak(); return summary('お疲れ様', [[s.done, 'repasos'], [s.again, 'repetidas'], [Math.max(1, Math.round((Date.now() - s.start) / 60000)) + ' min', 'tiempo']], []); }
     const key = s.queue[0], [idStr, dir] = key.split(':'), v = BY.get(+idStr);
     if (!v) { s.queue.shift(); delete S.cards[key]; return nextReview(); }
     const card = S.cards[key];
     const grade = g => {
+      s.history.push({ key, card, queue: s.queue.slice(), done: s.done, again: s.again });
       S.cards[key] = FSRS.review(card, g); countAnswer();
       s.queue.shift();
       if (g === 1) { s.again++; s.queue.splice(Math.min(s.queue.length, 4), 0, key); }
       else s.done++;
-      if (g === 1 && S.cards[key].lapses === 3) toast('«' + v.w + '» pasó a Difíciles');
+      if (g === 1 && S.cards[key].lapses === 3) toast(v.w + ' se agregó a Difíciles');
       nextReview();
     };
     const prev = FSRS.preview(card);
-    const gradeBar = sug => `<div class="grades">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((n, i) => `<button class="grade g${i + 1} ${sug === i + 1 ? 'sug' : ''}" data-g="${i + 1}">${n}<small>${prev[i]} · ${i + 1}</small></button>`).join('')}</div>`;
-    const tools = `<div class="tools"><button class="btn small ghost" id="audio">🔊<kbd>A</kbd></button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho</a>${listButton(v)}</div>`;
+    const gradeBar = sug => `<div class="grades">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((n, i) => `<button class="grade g${i + 1} ${sug === i + 1 ? 'sug' : ''}" data-g="${i + 1}">${n}<small>${prev[i]}</small></button>`).join('')}</div>`;
+    const tools = `<div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
     const bindGrades = sug => {
       $('#s-foot').innerHTML = gradeBar(sug) + tools;
       $('#s-foot').querySelectorAll('.grade').forEach(b => b.onclick = () => grade(+b.dataset.g));
@@ -320,8 +369,8 @@
     };
     if (dir === 'r') {
       const showR = S.settings.showReading && v.w !== v.r;
-      $('#s-body').innerHTML = `<span class="tag dir">Reconocer</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${showR ? esc(v.r) : ''}</div><div class="meaning"></div>`;
-      $('#s-foot').innerHTML = `<button class="btn primary" id="flip">Mostrar respuesta<kbd>Espacio</kbd></button>`;
+      $('#s-body').innerHTML = `<span class="tag dir">Reconocer</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${showR ? esc(v.r) : ''}</div><div class="meaning">&nbsp;</div>`;
+      $('#s-foot').innerHTML = `<button class="btn primary" id="flip">Mostrar respuesta <kbd>Espacio</kbd></button>`;
       if (S.settings.autoAudio) say(v);
       const flip = () => {
         $('#s-body').innerHTML = `<span class="tag dir">Reconocer</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
@@ -330,37 +379,45 @@
       $('#flip').onclick = flip;
       session.onKey = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
     } else {
-      askTyping(v, ok => { bindGrades(ok ? 3 : 1); $('#s-foot').insertAdjacentHTML('beforeend', `<div class="hint" style="width:100%">Enter acepta la sugerencia · puedes corregirla con 1–4</div>`); });
+      askTyping(v, ok => bindGrades(ok ? 3 : 1));
     }
+  }
+  function undoReview() {
+    const s = session, h = s && s.history.pop(); if (!h) return;
+    S.cards[h.key] = h.card; s.queue = h.queue; s.done = h.done; s.again = h.again;
+    countAnswer(-1); toast('Calificación deshecha'); nextReview();
   }
 
   // ---------- Aprender (lotes de palabras nuevas) ----------
   function startLearn() {
     const pool = newPool(S.settings.src);
-    if (!pool.length) return toast('Ya aprendiste todas las palabras de esta fuente.');
+    if (!pool.length) return toast('No quedan palabras nuevas en esta fuente.');
     const items = pool.slice(0, S.settings.newPer);
-    session = { items, i: 0, phase: 'present', quiz: [], errors: {}, known: new Set(), steps: {} };
+    session = { items, i: 0, quiz: [], errors: {}, known: new Set(), steps: {} };
     sessionShell('Aprender'); presentNext();
   }
   function presentNext() {
     const s = session; if (!s) return;
     if (s.i >= s.items.length) return startQuiz();
     const v = s.items[s.i];
-    setProgress(s.i, s.items.length, 'Nueva ' + (s.i + 1) + ' / ' + s.items.length);
-    $('#s-body').innerHTML = `<span class="tag dir">Palabra nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
-    $('#s-foot').innerHTML = `<button class="btn ghost" id="known">Ya la sé<kbd>K</kbd></button><button class="btn primary" id="next">Siguiente<kbd>Enter</kbd></button><button class="btn small ghost" id="audio">🔊<kbd>A</kbd></button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho</a>${listButton(v)}`;
+    setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
+    const back = () => { if (s.i > 0) { s.i--; s.known.delete(s.items[s.i].id); presentNext(); } };
+    setUndo(s.i > 0 ? back : null);
+    $('#s-body').innerHTML = `<span class="tag dir">Nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
+    $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocida <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
+      <div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
     say(v);
     const next = () => { s.i++; presentNext(); };
     const known = () => { s.known.add(v.id); next(); };
-    $('#next').onclick = next; $('#known').onclick = known; $('#audio').onclick = () => say(v); const openList = bindListButton(v);
+    $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back; $('#audio').onclick = () => say(v); const openList = bindListButton(v);
     session.onKey = e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
       const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'a') say(v); if (k === 'l') openList();
     };
   }
   // Cada palabra pasa por 3 pasos: elegir significado, elegir palabra, escribirla.
   function startQuiz() {
-    const s = session;
+    const s = session; setUndo(null);
     s.items.filter(v => s.known.has(v.id)).forEach(v => schedule(v, 4));
     const rest = s.items.filter(v => !s.known.has(v.id));
     if (!rest.length) return finishLearn();
@@ -370,7 +427,7 @@
   function quizNext() {
     const s = session; if (!s) return;
     const doneSteps = Object.values(s.steps).reduce((a, b) => a + b, 0);
-    setProgress(doneSteps, s.totalSteps, 'Práctica ' + Math.round(doneSteps / s.totalSteps * 100) + '%');
+    setProgress(doneSteps, s.totalSteps, Math.round(doneSteps / s.totalSteps * 100) + ' %');
     if (!s.quiz.length) return finishLearn();
     const id = s.quiz.shift(), v = BY.get(id), step = s.steps[id];
     const after = ok => {
@@ -380,49 +437,45 @@
     };
     if (step === 0) askChoice(v, 'r', ok => { after(ok); quizNext(); });
     else if (step === 1) askChoice(v, 'p', ok => { after(ok); quizNext(); });
-    else askTyping(v, ok => {
-      after(ok);
-      $('#s-foot').innerHTML = `<button class="btn primary" id="go">Seguir<kbd>Enter</kbd></button>`;
-      $('#go').onclick = quizNext; session.onKey = e => { if (e.key === 'Enter') { e.preventDefault(); quizNext(); } };
-    });
+    else askTyping(v, ok => { after(ok); continueBtn(quizNext); });
   }
   function schedule(v, g) { const now = Date.now(); S.cards[v.id + ':r'] = FSRS.review(null, g, now); S.cards[v.id + ':p'] = FSRS.review(null, g, now); }
   function finishLearn() {
     const s = session;
     s.items.filter(v => !s.known.has(v.id)).forEach(v => schedule(v, s.errors[v.id] ? 2 : 3));
     save(); renderStreak();
-    const perfect = s.items.filter(v => !s.known.has(v.id) && !s.errors[v.id]).length;
-    summary('よくできました！', [`${s.items.length} palabras nuevas en tu repaso`, `${perfect} sin errores · ${s.known.size} que ya sabías`, 'Volverán en tus repasos de los próximos días.'],
+    const studied = s.items.length - s.known.size, perfect = s.items.filter(v => !s.known.has(v.id) && !s.errors[v.id]).length;
+    summary('よくできました', [[s.items.length, 'agregadas a Repasar'], [perfect + ' / ' + studied, 'sin errores'], [s.known.size, 'conocidas']], [],
       newPool(S.settings.src).length ? startLearn : null);
   }
 
   // ---------- Práctica libre (listas, no afecta el SRS) ----------
   function systemLists() {
     const learnedToday = VOC.filter(v => { const c = S.cards[v.id + ':r']; return c && c.reps <= 1 && dayKey(c.last) === dayKey(); });
-    const hard = VOC.filter(v => isHard(v.id));
     const recent = VOC.filter(v => cardsOf(v.id).some(c => c.st === 'relearn' || (c.lapses && Date.now() - c.last < 7 * FSRS.DAY)));
     return [
-      { id: 'hard', name: 'Difíciles (automática)', items: hard.map(v => v.id) },
-      { id: 'recent', name: 'Fallos de esta semana', items: recent.map(v => v.id) },
+      { id: 'hard', name: 'Difíciles', items: VOC.filter(v => isHard(v.id)).map(v => v.id) },
+      { id: 'recent', name: 'Fallos recientes', items: recent.map(v => v.id) },
       { id: 'today', name: 'Aprendidas hoy', items: learnedToday.map(v => v.id) },
       { id: 'learned', name: 'Todas las aprendidas', items: VOC.filter(v => isLearned(v.id)).map(v => v.id) }
     ];
   }
   const allLists = () => systemLists().concat(S.lists);
   function freeDialog(preset) {
-    const set = S.settings, chosen = new Set(preset ? [preset] : set.freeLists);
+    const set = S.settings, chosen = new Set((preset ? [preset] : set.freeLists).map(String));
     const ls = allLists();
-    openModal(`<h2>Práctica libre</h2><div class="muted" style="font-size:13px">Elige una o varias listas. Las respuestas cuentan para tu racha pero no cambian tu calendario de repasos.</div>
-      <div class="checks">${ls.map(l => `<label><input type="checkbox" value="${l.id}" ${chosen.has(String(l.id)) || chosen.has(l.id) ? 'checked' : ''} ${l.items.length ? '' : 'disabled'}> ${esc(l.name)} <span class="muted">${l.items.length}</span></label>`).join('')}</div>
-      <div class="field">Tipo de pregunta<select id="fm"><option value="mix">Mixto</option><option value="r">Reconocer (japonés → significado)</option><option value="p">Escribir (significado → japonés)</option></select></div>
-      <div class="modal-actions"><button class="btn" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar</button></div>`, box => {
+    openModal(`<h2>Práctica libre</h2><div class="lead">No modifica los intervalos de repaso.</div>
+      <div class="sec">Listas</div>
+      <div class="checks">${ls.map(l => `<label><input type="checkbox" value="${l.id}" ${chosen.has(String(l.id)) ? 'checked' : ''} ${l.items.length ? '' : 'disabled'}> ${esc(l.name)} <span class="muted">${l.items.length}</span></label>`).join('')}</div>
+      <div class="field">Modo<select id="fm"><option value="mix">Mixto</option><option value="r">Reconocer</option><option value="p">Escribir</option></select></div>
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar</button></div>`, box => {
       box.querySelector('#fm').value = set.freeMode;
       box.querySelector('#cx').onclick = closeModal;
       box.querySelector('#ok').onclick = () => {
         const ids = [...box.querySelectorAll('input:checked')].map(i => i.value);
         set.freeLists = ids; set.freeMode = box.querySelector('#fm').value; save();
         const items = new Set(); ls.filter(l => ids.includes(String(l.id))).forEach(l => l.items.forEach(i => items.add(i)));
-        if (!items.size) return toast('Esas listas están vacías.');
+        if (!items.size) return toast('Selecciona al menos una lista con palabras.');
         closeModal(); startFree([...items]);
       };
     });
@@ -434,16 +487,15 @@
   function freeNext() {
     const s = session; if (!s) return;
     setProgress(s.done, s.total);
-    if (!s.queue.length) return summary('おしまい！', [`${s.total} palabras · ${s.wrong} errores`], () => startFree(s.ids));
+    if (!s.queue.length) return summary('おしまい', [[s.total, 'palabras'], [s.wrong, 'errores']], [], () => startFree(s.ids));
     const id = s.queue.shift(), v = BY.get(id); if (!v) return freeNext();
     const mode = S.settings.freeMode === 'mix' ? pick(['r', 'r', 'p']) : S.settings.freeMode;
     const after = ok => { countAnswer(); if (ok) s.done++; else { s.wrong++; s.queue.splice(Math.min(s.queue.length, 3), 0, id); } };
     if (mode === 'r') askChoice(v, 'r', ok => { after(ok); freeNext(); });
     else askTyping(v, ok => {
-      after(ok);
-      $('#s-foot').innerHTML = `<button class="btn primary" id="go">Seguir<kbd>Enter</kbd></button>${listButton(v)}`;
-      const openList = bindListButton(v);
-      $('#go').onclick = freeNext; session.onKey = e => { if (e.key === 'Enter') { e.preventDefault(); freeNext(); } if (e.key.toLowerCase() === 'l') openList(); };
+      after(ok); continueBtn(freeNext, listButton());
+      const openList = bindListButton(v), base = session.onKey;
+      session.onKey = e => { if (e.key.toLowerCase() === 'l') openList(); else base(e); };
     });
   }
 
@@ -451,37 +503,36 @@
   function conjDialog() {
     const set = S.settings, st = S.conjStats;
     const fmt = f => { const x = st[f.id]; return x && x.n ? ` <span class="muted">${Math.round(x.ok / x.n * 100)}%</span>` : ''; };
-    openModal(`<h2>Conjugación</h2>
-      <div class="muted" style="font-size:13px">Verbos</div><div class="checks">${Conj.FORMS.filter(f => f.kind === 'v').map(f => `<label><input type="checkbox" value="${f.id}" ${set.conjForms.includes(f.id) ? 'checked' : ''}> <span>${f.label} <span class="jp muted">${f.ex}</span>${fmt(f)}</span></label>`).join('')}</div>
-      <div class="muted" style="font-size:13px">Adjetivos</div><div class="checks">${Conj.FORMS.filter(f => f.kind === 'a').map(f => `<label><input type="checkbox" value="${f.id}" ${set.conjForms.includes(f.id) ? 'checked' : ''}> <span>${f.label}${fmt(f)}</span></label>`).join('')}</div>
-      <div class="field">Palabras<select id="cp"><option value="learned">Solo las que ya aprendí</option><option value="N5">Todas las N5</option><option value="ALL">N5 + N4</option></select></div>
-      <div class="modal-actions"><button class="btn" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar (20)</button></div>`, box => {
-      box.querySelector('#cp').value = set.conjPool;
-      box.querySelector('#cx').onclick = closeModal;
-      box.querySelector('#ok').onclick = () => {
-        set.conjForms = [...box.querySelectorAll('input:checked')].map(i => i.value); set.conjPool = box.querySelector('#cp').value; save();
-        if (!set.conjForms.length) return toast('Elige al menos una forma.');
+    const box = kind => Conj.FORMS.filter(f => f.kind === kind).map(f => `<label title="${esc(f.ex)}"><input type="checkbox" value="${f.id}" ${set.conjForms.includes(f.id) ? 'checked' : ''}> <span>${f.label}${fmt(f)}</span></label>`).join('');
+    openModal(`<h2>Conjugación</h2><div class="lead">Rondas de 20. Las formas con menor precisión aparecen más.</div>
+      <div class="sec">Verbos</div><div class="checks">${box('v')}</div>
+      <div class="sec">Adjetivos</div><div class="checks">${box('a')}</div>
+      <div class="field">Palabras<select id="cp"><option value="learned">Aprendidas</option><option value="N5">JLPT N5</option><option value="ALL">N5 + N4</option></select></div>
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar</button></div>`, b => {
+      b.querySelector('#cp').value = set.conjPool;
+      b.querySelector('#cx').onclick = closeModal;
+      b.querySelector('#ok').onclick = () => {
+        set.conjForms = [...b.querySelectorAll('input:checked')].map(i => i.value); set.conjPool = b.querySelector('#cp').value; save();
+        if (!set.conjForms.length) return toast('Selecciona al menos una forma.');
         closeModal(); startConj();
       };
     });
   }
-  function conjPool() {
-    const set = S.settings, kinds = new Set(set.conjForms.map(id => Conj.FORMS.find(f => f.id === id).kind));
-    let base = set.conjPool === 'learned' ? VOC.filter(v => isLearned(v.id)) : set.conjPool === 'N5' ? window.VOCAB.filter(v => v.lv === 'N5') : window.VOCAB;
-    base = base.filter(v => v.t && !['v5r-i', 'v5aru'].includes(v.t) && kinds.has(Conj.kindOf(v.t)) && !/[～〜]/.test(v.w));
-    return base;
+  function conjPool(poolSetting) {
+    const set = S.settings, p = poolSetting || set.conjPool, kinds = new Set(set.conjForms.map(id => Conj.FORMS.find(f => f.id === id).kind));
+    let base = p === 'learned' ? VOC.filter(v => isLearned(v.id)) : p === 'N5' ? window.VOCAB.filter(v => v.lv === 'N5') : window.VOCAB;
+    return base.filter(v => v.t && !['v5r-i', 'v5aru'].includes(v.t) && kinds.has(Conj.kindOf(v.t)) && !/[～〜]/.test(v.w));
   }
   function startConj() {
     let pool = conjPool();
-    if (pool.length < 4) { toast('Aún tienes pocas palabras aprendidas para esas formas; esta ronda usa las N5.'); const old = S.settings.conjPool; S.settings.conjPool = 'N5'; pool = conjPool(); S.settings.conjPool = old; }
+    if (pool.length < 4) { toast('Pocas palabras aprendidas para estas formas: se usa JLPT N5.'); pool = conjPool('N5'); }
     session = { pool, n: 0, total: 20, ok: 0, misses: [] };
     sessionShell('Conjugación'); conjNext();
   }
   function conjNext() {
     const s = session; if (!s) return;
     setProgress(s.n, s.total);
-    if (s.n >= s.total) return summary(s.ok + ' / ' + s.total, s.misses.slice(0, 6).map(m => `<span class="jp">${esc(m)}</span>`), startConj);
-    // Prioriza las formas con peor precisión
+    if (s.n >= s.total) return summary(s.ok + ' / ' + s.total, [[Math.round(s.ok / s.total * 100) + ' %', 'precisión']], s.misses.slice(0, 5).map(m => `<span class="jp">${esc(m)}</span>`), startConj);
     const forms = S.settings.conjForms.map(id => Conj.FORMS.find(f => f.id === id));
     const weight = f => { const x = S.conjStats[f.id]; return x && x.n >= 4 ? 1.5 - x.ok / x.n : 1; };
     let v, f, c, tries = 0;
@@ -490,34 +541,33 @@
       const tot = fs.reduce((a, f) => a + weight(f), 0); let r = Math.random() * tot; f = fs.find(f => (r -= weight(f)) <= 0) || fs[0];
       c = Conj.conjugate(v, f.id);
     } while (!c && ++tries < 50);
-    if (!c) return summary('Sin palabras', ['No encontré palabras para esas formas.']);
+    if (!c) return summary('Sin palabras', [], ['No hay palabras disponibles para estas formas.']);
     const base = v.t === 'vs' ? v.w + 'する' : v.w, baseR = v.t === 'vs' ? v.r + 'する' : v.r;
-    $('#s-body').innerHTML = `<span class="tag">${typeName(v.t)}</span><div class="word ${sizeCls(base)}">${esc(base)}</div><div class="reading" style="font-size:20px">${base !== baseR ? esc(baseR) : ''} <span class="muted" style="font-family:var(--ui)">· ${esc(v.es)}</span></div>
-      <div class="prompt-label" style="margin-top:6px">→ ${esc(f.label)} <span class="jp">${esc(f.ex)}</span></div>
-      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="escribe en romaji…"><div class="verdict" id="verdict"></div><div class="reading" id="reveal"></div>`;
-    $('#s-foot').innerHTML = `<span class="hint">Enter para comprobar · Tab = no sé</span>`;
+    $('#s-body').innerHTML = `<span class="tag">${typeName(v.t)}</span><div class="word ${sizeCls(base)}">${esc(base)}</div><div class="reading" style="font-size:19px">${base !== baseR ? esc(baseR) + ' · ' : ''}<span class="muted" style="font-family:var(--ui)">${esc(v.es)}</span></div>
+      <span class="tag dir" style="margin-top:4px">${esc(f.label)} · <span class="jp">${esc(f.ex)}</span></span>
+      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="romaji o kana"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
+    $('#s-foot').innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
     const inp = $('#ans'); kanaInput(inp); inp.focus();
     let checked = false;
     const check = giveUp => {
       if (checked) return; checked = true; finalKana(inp);
       const a = Kana.norm(inp.value), ok = !giveUp && (a === Kana.norm(c.kana) || a === Kana.norm(c.kanji));
-      const stt = S.conjStats[f.id] = S.conjStats[f.id] || { ok: 0, n: 0 }; stt.n++; if (ok) { stt.ok++; s.ok++; } else s.misses.push(`${base} → ${c.kanji} (${f.label})`);
+      const stt = S.conjStats[f.id] = S.conjStats[f.id] || { ok: 0, n: 0 }; stt.n++; if (ok) { stt.ok++; s.ok++; } else s.misses.push(`${base} → ${c.kanji} · ${f.label}`);
       s.n++; countAnswer();
       inp.classList.add(ok ? 'ok' : 'no'); inp.disabled = true;
-      $('#verdict').className = 'verdict ' + (ok ? 'ok' : 'no'); $('#verdict').textContent = ok ? '¡Correcto!' : 'Respuesta:';
-      $('#reveal').innerHTML = `${esc(c.kanji)}${c.kanji !== c.kana ? ' <span class="muted">(' + esc(c.kana) + ')</span>' : ''}`;
+      const vd = $('#verdict'); vd.className = 'verdict ' + (ok ? 'ok' : 'no'); vd.innerHTML = verdictHTML(ok, giveUp ? 'Respuesta' : '');
+      $('#reveal').innerHTML = `${esc(c.kanji)}${c.kanji !== c.kana ? ' <span class="muted">· ' + esc(c.kana) + '</span>' : ''}`;
       if (S.settings.autoAudio) speak(c.kana);
-      $('#s-foot').innerHTML = `<button class="btn primary" id="go">Seguir<kbd>Enter</kbd></button>`; $('#go').onclick = conjNext;
-      setTimeout(() => { session.onKey = e => { if (e.key === 'Enter') { e.preventDefault(); conjNext(); } }; }, 0);
+      setTimeout(() => continueBtn(conjNext), 0);
     };
     session.onKey = e => { if (e.key === 'Enter' && !checked) { e.preventDefault(); check(false); } else if (e.key === 'Tab' && !checked) { e.preventDefault(); check(true); } };
   }
 
   // ---------- Kana rápido ----------
   function kanaDialog() {
-    openModal(`<h2>Kana rápido</h2><div class="muted" style="font-size:13px">60 segundos. Lee la palabra y escríbela en romaji; pasa sola cuando aciertas. Tab salta.</div>
+    openModal(`<h2>Kana rápido</h2><div class="lead">60 segundos. Escribe la lectura en romaji; avanza al acertar.</div>
       <div class="field">Escritura<select id="km"><option value="mix">Mixto</option><option value="hira">Hiragana</option><option value="kata">Katakana</option></select></div>
-      <div class="modal-actions"><button class="btn" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar</button></div>`, box => {
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar</button></div>`, box => {
       box.querySelector('#km').value = S.settings.kanaMode; box.querySelector('#cx').onclick = closeModal;
       box.querySelector('#ok').onclick = () => { S.settings.kanaMode = box.querySelector('#km').value; save(); closeModal(); startKana(); };
     });
@@ -542,14 +592,14 @@
   function kanaShow() {
     const s = session; if (!s) return;
     const w = s.words[s.i % s.words.length], kata = Kana.hasKata(w);
-    $('#s-body').innerHTML = `<div class="word ${sizeCls(w)}">${esc(w)}</div><input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="${s.started ? '' : 'empieza a escribir…'}"><div class="verdict">${s.ok} palabras</div>`;
-    $('#s-foot').innerHTML = `<span class="hint">Tab = saltar · Esc = salir</span>`;
+    $('#s-body').innerHTML = `<div class="word ${sizeCls(w)}">${esc(w)}</div><input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="${s.started ? '' : 'empieza a escribir'}"><span class="verdict">${s.ok} ${s.ok === 1 ? 'palabra' : 'palabras'}</span>`;
+    $('#s-foot').innerHTML = keys([['Tab', 'omitir'], ['Esc', 'salir']]);
     const inp = $('#ans'); inp.focus();
     inp.addEventListener('input', () => {
       if (!s.started) { s.started = true; s.timer = setInterval(kanaTick, 1000); }
       let k = Kana.toKana(inp.value, false); if (kata) k = Kana.toKata(k);
       if (k !== inp.value) inp.value = k;
-      if (Kana.norm(Kana.toKana(inp.value, true)) === Kana.norm(w)) { s.ok++; s.chars += w.length; s.i++; kanaShow(); }
+      if (Kana.norm(Kana.toKana(inp.value, true)) === Kana.norm(w)) { inp.classList.add('ok'); s.ok++; s.chars += w.length; s.i++; setTimeout(kanaShow, 120); }
     });
     session.onKey = e => { if (e.key === 'Tab') { e.preventDefault(); s.skipped.push(w); s.i++; kanaShow(); } };
   }
@@ -560,7 +610,8 @@
       clearInterval(s.timer); s.timer = null;
       const best = S.kanaBest[s.mode] || 0, rec = s.ok > best; if (rec) S.kanaBest[s.mode] = s.ok;
       countAnswer(s.ok);
-      summary(s.ok + ' palabras', [`${s.chars} kana por minuto${rec ? ' · ¡nuevo récord!' : ' · récord: ' + best}`].concat(s.skipped.slice(0, 5).map(w => `<span class="jp">${esc(w)}</span> = ${esc(Kana.toRomaji(w))}`)), startKana);
+      summary(rec ? 'Nuevo récord' : 'Tiempo', [[s.ok, 'palabras'], [s.chars, 'kana / min'], [Math.max(best, s.ok), 'récord']],
+        s.skipped.slice(0, 5).map(w => `<span class="jp">${esc(w)}</span> · ${esc(Kana.toRomaji(w))}`), startKana);
     }
   }
 
@@ -571,48 +622,57 @@
     let L = ls.find(l => String(l.id) === String(curList)) || ls[0]; curList = L.id;
     const custom = typeof L.id === 'number';
     app.innerHTML = `<div class="wrap"><div class="lists">
-      <div class="list-nav">${sys.map(l => navBtn(l)).join('')}<div style="height:10px"></div>
-        <div class="muted" style="font-size:12px;padding:0 12px;text-transform:uppercase;letter-spacing:.8px">Mis listas</div>
-        ${S.lists.map(l => navBtn(l)).join('') || '<div class="muted" style="padding:8px 12px;font-size:13px">Aún no tienes listas.</div>'}
-        <button id="newlist" style="color:var(--accent2)">+ Nueva lista</button></div>
+      <div class="list-nav"><div class="sec">Automáticas</div>${sys.map(navBtn).join('')}
+        <div class="sec">Mis listas</div>
+        ${S.lists.map(navBtn).join('') || '<div class="empty-note">Sin listas</div>'}
+        <button class="add" id="newlist">${ic('plus')}Nueva lista</button></div>
       <div class="list-main">
-        <div class="list-head"><h2>${esc(L.name)} <span class="muted" style="font-size:14px">${L.items.length}</span></h2>
-          ${custom ? `<button class="btn small ghost" id="ren">Renombrar</button><button class="btn small ghost" id="del">Borrar</button><button class="btn small" id="learnL">Aprender nuevas de aquí</button>` : ''}
+        <div class="list-head"><h2>${esc(L.name)} <span>${L.items.length}</span></h2>
+          ${custom ? `<button class="btn small ghost" id="ren">Renombrar</button><button class="btn small ghost danger" id="del">Eliminar</button><button class="btn small" id="learnL">Aprender</button>` : ''}
           <button class="btn small primary" id="prac" ${L.items.length ? '' : 'disabled'}>Practicar</button></div>
-        ${custom ? `<div class="search"><input id="q" placeholder="Buscar para agregar: kanji, kana, romaji o español…" autocomplete="off"><div class="results hidden" id="res"></div></div>` : ''}
-        <div class="table">${L.items.length ? L.items.map(id => BY.get(id)).filter(Boolean).map(v => row(v, custom ? '×' : '')).join('') : `<div class="muted" style="padding:20px">${custom ? 'Busca palabras arriba para agregarlas, o usa «+ Lista» mientras estudias.' : 'Esta lista se llena sola mientras estudias.'}</div>`}</div>
+        ${custom ? `<div class="search">${ic('search')}<input id="q" placeholder="Agregar palabra: kanji, kana, romaji o español" autocomplete="off"><div class="results hidden" id="res"></div></div>` : ''}
+        <div class="table" id="tbl"></div>
       </div></div></div>`;
+    const table = () => {
+      const items = L.items.map(id => BY.get(id)).filter(Boolean);
+      $('#tbl').innerHTML = items.length ? items.map(v => row(v, custom ? 'rm' : 'say')).join('')
+        : `<div class="empty">${custom ? 'Lista vacía. Usa la búsqueda o el botón Lista durante el estudio.' : 'Se completa automáticamente durante el estudio.'}</div>`;
+      app.querySelector('.list-head h2 span').textContent = L.items.length;
+      const nb = app.querySelector('.list-nav button.on span'); if (nb) nb.textContent = L.items.length;
+      $('#prac').disabled = !L.items.length;
+      $('#tbl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { L.items = L.items.filter(i => i !== +b.dataset.rm); save(); table(); });
+      $('#tbl').querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(BY.get(+b.dataset.say)));
+    };
+    table();
     app.querySelectorAll('[data-list]').forEach(b => b.onclick = () => { curList = isNaN(+b.dataset.list) ? b.dataset.list : +b.dataset.list; renderLists(); });
     $('#newlist').onclick = () => { const n = prompt('Nombre de la lista'); if (n && n.trim()) { curList = newList(n).id; renderLists(); } };
     $('#prac').onclick = () => freeDialog(String(L.id));
-    app.querySelectorAll('.row [data-rm]').forEach(b => b.onclick = () => { L.items = L.items.filter(i => i !== +b.dataset.rm); save(); renderLists(); });
-    app.querySelectorAll('.row [data-say]').forEach(b => b.onclick = () => say(BY.get(+b.dataset.say)));
     if (!custom) return;
     $('#ren').onclick = () => { const n = prompt('Nuevo nombre', L.name); if (n && n.trim()) { L.name = n.trim().slice(0, 40); save(); renderLists(); } };
-    $('#del').onclick = () => { if (confirm('¿Borrar la lista «' + L.name + '»? Las palabras y tu progreso no se borran.')) { S.lists = S.lists.filter(x => x !== L); if (S.settings.src === 'L' + L.id) S.settings.src = 'N5'; save(); curList = 'hard'; renderLists(); } };
+    $('#del').onclick = () => { if (confirm('¿Eliminar la lista «' + L.name + '»? Las palabras y el progreso se conservan.')) { S.lists = S.lists.filter(x => x !== L); if (S.settings.src === 'L' + L.id) S.settings.src = 'N5'; save(); curList = 'hard'; renderLists(); } };
     $('#learnL').onclick = () => { S.settings.src = 'L' + L.id; save(); go('study'); startLearn(); };
     const q = $('#q'), res = $('#res');
     q.addEventListener('input', () => {
       const t = q.value.trim(); if (!t) { res.classList.add('hidden'); return; }
       const hits = search(t).slice(0, 40);
-      res.innerHTML = hits.map(v => row(v, L.items.includes(v.id) ? '✓' : '+')).join('') +
-        `<div class="row" style="grid-template-columns:1fr"><button class="btn small ghost" id="mk">+ Crear palabra propia «${esc(t)}»</button></div>`;
+      res.innerHTML = hits.map(v => row(v, L.items.includes(v.id) ? 'added' : 'add')).join('') +
+        `<div class="mk"><button class="btn small ghost" id="mk">${ic('plus')}Crear palabra propia «${esc(t)}»</button></div>`;
       res.classList.remove('hidden');
-      res.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const id = +b.dataset.add; if (!L.items.includes(id)) { L.items.push(id); save(); } b.textContent = '✓'; refreshTable(); });
+      res.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const id = +b.dataset.add; if (!L.items.includes(id)) { L.items.push(id); save(); } b.outerHTML = `<span class="added">${ic('check')}</span>`; table(); });
       $('#mk').onclick = () => customWordDialog(t, v => { L.items.push(v.id); save(); renderLists(); });
     });
     q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = ''; res.classList.add('hidden'); } });
     document.addEventListener('mousedown', function off(e) { if (!res.isConnected) return document.removeEventListener('mousedown', off); if (!e.target.closest('.search')) res.classList.add('hidden'); });
-    function refreshTable() { app.querySelector('.table').innerHTML = L.items.map(id => BY.get(id)).filter(Boolean).map(v => row(v, '×')).join(''); app.querySelector('.list-head h2 span').textContent = L.items.length; app.querySelectorAll('.table [data-rm]').forEach(b => b.onclick = () => { L.items = L.items.filter(i => i !== +b.dataset.rm); save(); refreshTable(); }); }
   }
   function navBtn(l) { return `<button data-list="${l.id}" class="${String(l.id) === String(curList) ? 'on' : ''}">${esc(l.name)}<span>${l.items.length}</span></button>`; }
   function status(v) {
-    if (!isLearned(v.id)) return '<span class="pill new">nueva</span>';
-    if (isHard(v.id)) return '<span class="pill hard">difícil</span>';
-    const r = Math.round(FSRS.retrievability(S.cards[v.id + ':r']) * 100); return `<span class="pill lrn">aprendida · ${r}%</span>`;
+    if (!isLearned(v.id)) return '<span class="pill new">Nueva</span>';
+    if (isHard(v.id)) return '<span class="pill hard">Difícil</span>';
+    const r = Math.round(FSRS.retrievability(S.cards[v.id + ':r']) * 100); return `<span class="pill lrn">Aprendida · ${r}%</span>`;
   }
   function row(v, act) {
-    const btn = act === '×' ? `<button class="icon" data-rm="${v.id}" title="Quitar">×</button>` : act === '+' ? `<button class="icon" data-add="${v.id}" title="Agregar" style="color:var(--accent2)">+</button>` : act === '✓' ? '<span class="muted">✓</span>' : `<button class="icon" data-say="${v.id}" title="Escuchar">🔊</button>`;
+    const btn = { rm: `<button class="icon" data-rm="${v.id}" title="Quitar">${ic('x')}</button>`, add: `<button class="icon" data-add="${v.id}" title="Agregar">${ic('plus')}</button>`,
+      added: `<span class="added">${ic('check')}</span>`, say: `<button class="icon" data-say="${v.id}" title="Escuchar">${ic('vol')}</button>` }[act];
     return `<div class="row"><span class="w">${esc(v.w)}</span><span class="r">${v.w !== v.r ? esc(v.r) : ''}</span><span>${esc(v.es)}</span>${status(v)}${btn}</div>`;
   }
   function search(t) {
@@ -622,19 +682,19 @@
       if (v.w.includes(t) || (kana && Kana.norm(v.r).startsWith(kana))) return 1;
       if (new RegExp('(^|[ ,;(])' + low.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(v.es.toLowerCase())) return 2;
       if (v.es.toLowerCase().includes(low)) return 3;
-      if (v.en.toLowerCase().includes(low)) return 4;
+      if ((v.en || '').toLowerCase().includes(low)) return 4;
       return 9;
     };
     return VOC.map(v => [sc(v), v]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
   function customWordDialog(seed, onDone) {
     const isJp = !/^[a-z' -]+$/i.test(seed);
-    openModal(`<h2>Palabra propia</h2><div class="muted" style="font-size:13px">Para palabras de Duolingo u otras fuentes que no estén en la lista N5–N4.</div>
-      <div class="field">Japonés (kanji o kana)<input id="cw" value="${isJp ? esc(seed) : ''}" placeholder="例: 天ぷら"></div>
-      <div class="field">Lectura (romaji o kana)<input id="cr" class="jp" placeholder="tenpura"></div>
+    openModal(`<h2>Palabra propia</h2><div class="lead">Para vocabulario fuera de N5–N4.</div>
+      <div class="field">Japonés<input id="cw" class="jp" value="${isJp ? esc(seed) : ''}" placeholder="天ぷら"></div>
+      <div class="field">Lectura<input id="cr" class="jp" placeholder="tenpura"></div>
       <div class="field">Significado<input id="ce" value="${isJp ? '' : esc(seed)}" placeholder="tempura"></div>
-      <div class="field">Tipo<select id="ct"><option value="">Otro / sustantivo</option><option value="v1">Verbo ichidan (る)</option><option value="v5">Verbo godan (う)</option><option value="vs">Sustantivo + する</option><option value="adj-i">Adjetivo い</option><option value="adj-na">Adjetivo な</option></select></div>
-      <div class="modal-actions"><button class="btn" id="cx">Cancelar</button><button class="btn primary" id="ok">Crear</button></div>`, box => {
+      <div class="field">Tipo<select id="ct"><option value="">Sustantivo / otro</option><option value="v1">Verbo ichidan</option><option value="v5">Verbo godan</option><option value="vs">Sustantivo + する</option><option value="adj-i">Adjetivo い</option><option value="adj-na">Adjetivo な</option></select></div>
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn primary" id="ok">Crear</button></div>`, box => {
       const r = box.querySelector('#cr'); kanaInput(r);
       box.querySelector('#cx').onclick = closeModal;
       box.querySelector('#ok').onclick = () => {
@@ -651,15 +711,14 @@
 
   // ---------- Descubrir ----------
   function renderDiscover() {
-    const d = new Date(), seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
-    const pool = window.VOCAB.filter(v => v.w.length > 1 && !/[～〜]/.test(v.w)), v = pool[(seed * 7919) % pool.length];
+    const v = wordOfDay();
     app.innerHTML = `<div class="wrap"><div class="disc">
       <div class="side">
-        <div class="panel wotd"><h3>Palabra del día</h3><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning" style="font-size:19px">${esc(v.es)}</div>
-          <div class="tools" style="justify-content:flex-start;margin-top:10px"><button class="btn small" id="wsay">🔊 Escuchar</button><button class="btn small" id="wadd">+ Lista</button></div></div>
-        <div class="panel"><h3>Buscar una palabra en…</h3><input id="lq" placeholder="palabra en japonés o romaji" style="width:100%"><div class="lookup">${window.LOOKUPS.map((l, i) => `<button class="btn small" data-lk="${i}">${esc(l.n)}</button>`).join('')}</div></div>
+        <div class="panel wotd"><h3>Palabra del día<span class="tag">${esc(v.lv)}</span></h3><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning" style="font-size:18px">${esc(v.es)}</div>
+          <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn small" id="wsay">${ic('vol')}Escuchar</button><button class="btn small" id="wadd">${ic('plus')}Lista</button></div></div>
+        <div class="panel"><h3>Consultar en</h3><input id="lq" placeholder="Palabra en japonés o romaji" style="width:100%"><div class="lookup">${window.LOOKUPS.map((l, i) => `<button class="btn small" data-lk="${i}">${esc(l.n)}</button>`).join('')}</div></div>
       </div>
-      <div class="link-groups">${window.LINKS.map(g => `<div class="panel"><h3>${esc(g.group)}</h3>${g.items.map(l => `<a href="${l.u}" target="_blank" rel="noopener">${esc(l.n)}<small>${esc(l.d)}</small></a>`).join('')}</div>`).join('')}</div>
+      <div class="link-groups">${window.LINKS.map(g => `<div class="panel"><h3>${esc(g.group)}</h3>${g.items.map(l => `<a href="${l.u}" target="_blank" rel="noopener">${esc(l.n)}${ic('ext')}<small>${esc(l.d)}</small></a>`).join('')}</div>`).join('')}</div>
     </div></div>`;
     $('#wsay').onclick = () => say(v);
     $('#wadd').onclick = () => addToListPrompt(v);
@@ -667,10 +726,10 @@
     app.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { const q = finalKana(lq) || v.w; window.open(window.LOOKUPS[+b.dataset.lk].u.replace('{q}', encodeURIComponent(q)), '_blank', 'noopener'); });
   }
   function addToListPrompt(v) {
-    openModal(`<h2>Agregar «${esc(v.w)}» a…</h2><div class="list-nav">${S.lists.map(l => `<button data-l="${l.id}">${esc(l.name)}<span>${l.items.includes(v.id) ? '✓' : l.items.length}</span></button>`).join('')}<button data-l="new" style="color:var(--accent2)">+ Nueva lista…</button></div>`, box => {
+    openModal(`<h2>Agregar a lista</h2><div class="lead"><span class="jp">${esc(v.w)}</span> · ${esc(v.es)}</div><div class="list-nav">${S.lists.map(l => `<button data-l="${l.id}">${esc(l.name)}<span>${l.items.includes(v.id) ? ic('check') : l.items.length}</span></button>`).join('')}<button class="add" data-l="new">${ic('plus')}Nueva lista</button></div>`, box => {
       box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
-        let l = b.dataset.l === 'new' ? (() => { const n = prompt('Nombre de la lista'); return n && newList(n); })() : S.lists.find(x => x.id == b.dataset.l);
-        if (!l) return; if (!l.items.includes(v.id)) l.items.push(v.id); save(); closeModal(); toast('Agregada a «' + l.name + '»');
+        const l = b.dataset.l === 'new' ? (() => { const n = prompt('Nombre de la lista'); return n && n.trim() && newList(n); })() : S.lists.find(x => x.id == b.dataset.l);
+        if (!l) return; if (!l.items.includes(v.id)) l.items.push(v.id); save(); closeModal(); toast('Agregada a ' + l.name);
       });
     });
   }
@@ -679,22 +738,24 @@
   function openSettings() {
     const s = S.settings;
     openModal(`<h2>Ajustes</h2>
-      <div class="field">Palabras nuevas por lote<span><input type="range" id="np" min="5" max="15" value="${s.newPer}"> <b id="npv">${s.newPer}</b></span></div>
-      <div class="field">Meta diaria (respuestas)<select id="goal">${[10, 20, 30, 50, 80].map(n => `<option ${n == s.goal ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="field">Retención objetivo<select id="ret"><option value="0.85">85 % (menos repasos)</option><option value="0.9">90 % (recomendado)</option><option value="0.95">95 % (más repasos)</option></select></div>
-      <div class="field">Mostrar lectura en el frente<input type="checkbox" id="sr" ${s.showReading ? 'checked' : ''}></div>
-      <div class="field">Mostrar significado en inglés<input type="checkbox" id="se" ${s.showEn ? 'checked' : ''}></div>
+      <div class="sec">Estudio</div>
+      <div class="field">Palabras por lote<span><input type="range" id="np" min="5" max="15" value="${s.newPer}" style="vertical-align:middle"> <b id="npv">${s.newPer}</b></span></div>
+      <div class="field">Meta diaria<select id="goal">${[10, 20, 30, 50, 80].map(n => `<option value="${n}" ${n == s.goal ? 'selected' : ''}>${n} respuestas</option>`).join('')}</select></div>
+      <div class="field">Retención objetivo<select id="ret"><option value="0.85">85 %</option><option value="0.9">90 % (recomendada)</option><option value="0.95">95 %</option></select></div>
+      <div class="sec">Tarjetas</div>
+      <div class="field">Lectura visible al reconocer<input type="checkbox" id="sr" ${s.showReading ? 'checked' : ''}></div>
+      <div class="field">Significado en inglés<input type="checkbox" id="se" ${s.showEn ? 'checked' : ''}></div>
       <div class="field">Audio automático<input type="checkbox" id="au" ${s.autoAudio ? 'checked' : ''}></div>
       <div class="field">Tema<select id="th"><option value="dark">Oscuro</option><option value="light">Claro</option></select></div>
-      <div class="field">Copia de seguridad<span><button class="btn small" id="ex">Descargar</button> <button class="btn small" id="im">Importar…</button></span></div>
-      <div class="field">Borrar todo el progreso<button class="btn small" id="rs" style="color:var(--bad)">Reiniciar</button></div>
-      <div class="hint" style="margin-top:10px">Atajos: 1–4 calificar o elegir · Espacio voltear · Enter seguir · A audio · L agregar a lista · Esc salir</div>
-      <div class="modal-actions"><button class="btn primary" id="ok">Listo</button></div>`, box => {
+      <div class="sec">Datos</div>
+      <div class="field">Copia de seguridad<span><button class="btn small" id="ex">${ic('save')}Exportar</button> <button class="btn small" id="im">Importar</button></span></div>
+      <div class="field">Restablecer progreso<button class="btn small danger" id="rs">Restablecer</button></div>
+      <div class="modal-actions"><button class="btn primary" id="ok">Guardar</button></div>`, box => {
       const g = id => box.querySelector(id);
       g('#ret').value = String(s.retention); g('#th').value = s.theme;
       g('#np').oninput = () => g('#npv').textContent = g('#np').value;
       g('#ex').onclick = exportData; g('#im').onclick = importData;
-      g('#rs').onclick = () => { if (confirm('¿Borrar TODO tu progreso, listas y racha? Esto no se puede deshacer (salvo que tengas una copia).')) { localStorage.removeItem(KEY); S = structuredClone(DEFAULTS); rebuildVocab(); save(true); closeModal(); applyTheme(); renderStreak(); go('study'); } };
+      g('#rs').onclick = () => { if (confirm('¿Borrar todo el progreso, las listas y la racha? Esta acción no se puede deshacer.')) { localStorage.removeItem(KEY); S = structuredClone(DEFAULTS); rebuildVocab(); save(true); closeModal(); applyTheme(); renderStreak(); go('study'); } };
       g('#ok').onclick = () => {
         s.newPer = +g('#np').value; s.goal = +g('#goal').value; s.retention = +g('#ret').value; FSRS.setRetention(s.retention);
         s.showReading = g('#sr').checked; s.showEn = g('#se').checked; s.autoAudio = g('#au').checked; s.theme = g('#th').value;
@@ -706,7 +767,7 @@
     S.lastBackup = Date.now(); save(true);
     const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'japones-shi-' + dayKey() + '.json'; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Copia descargada');
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Copia exportada');
     if (!session && tab === 'study') renderHome();
   }
   function importData() {
@@ -715,7 +776,7 @@
       const f = inp.files[0]; if (!f) return;
       f.text().then(t => {
         const d = JSON.parse(t); if (!d || !d.v || !d.cards) throw new Error('archivo no válido');
-        if (!confirm('Esto reemplaza tu progreso actual con el de la copia. ¿Seguir?')) return;
+        if (!confirm('El progreso actual se reemplazará por el de la copia. ¿Continuar?')) return;
         S = Object.assign(structuredClone(DEFAULTS), d); S.settings = Object.assign({}, DEFAULTS.settings, d.settings);
         rebuildVocab(); save(true); closeModal(); applyTheme(); renderStreak(); go('study'); toast('Progreso importado');
       }).catch(e => toast('No se pudo importar: ' + e.message));
