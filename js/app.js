@@ -98,6 +98,27 @@
   function openModal(html, onMount) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); onMount && onMount($('#modal-box')); }
   function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
   $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
+  // Ventanas propias en lugar de prompt()/confirm() del navegador
+  function askText({ title, lead = '', value = '', placeholder = '', ok = 'Guardar' }, cb) {
+    openModal(`<h2>${esc(title)}</h2>${lead ? `<div class="lead">${lead}</div>` : ''}
+      <input id="tx" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="40" autocomplete="off" style="width:100%;margin-top:6px">
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn primary" id="ok">${esc(ok)}</button></div>`, box => {
+      const inp = box.querySelector('#tx'), okb = box.querySelector('#ok');
+      const sync = () => okb.disabled = !inp.value.trim(); sync();
+      const submit = () => { const v = inp.value.trim(); if (!v) return; closeModal(); cb(v); };
+      inp.oninput = sync; inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } };
+      okb.onclick = submit; box.querySelector('#cx').onclick = closeModal;
+      inp.focus(); inp.select();
+    });
+  }
+  function askConfirm({ title, lead, ok = 'Confirmar', danger }, cb) {
+    openModal(`<h2>${esc(title)}</h2><div class="lead">${lead}</div>
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn ${danger ? 'danger-solid' : 'primary'}" id="ok">${esc(ok)}</button></div>`, box => {
+      box.querySelector('#cx').onclick = closeModal;
+      const okb = box.querySelector('#ok'); okb.onclick = () => { closeModal(); cb(); }; okb.focus();
+    });
+  }
+  const askListName = cb => askText({ title: 'Nueva lista', placeholder: 'Ej.: Duolingo unidad 3', ok: 'Crear' }, name => cb(newList(name)));
   let jpVoice = null;
   function loadVoice() { const vs = speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang)); jpVoice = vs.find(v => /Natural|Online|Nanami/i.test(v.name)) || vs[0] || null; }
   if ('speechSynthesis' in window) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
@@ -323,10 +344,11 @@
       b.parentNode.appendChild(pop);
       pop.querySelectorAll('button').forEach(x => x.onclick = () => {
         let l;
-        if (x.dataset.l === 'new') { const name = prompt('Nombre de la lista'); if (!name || !name.trim()) return; l = newList(name); }
-        else l = S.lists.find(l => l.id == x.dataset.l);
+        pop.remove();
+        if (x.dataset.l === 'new') return askListName(l => { l.items.push(v.id); S.settings.lastList = l.id; save(); toast('Agregada a ' + l.name); });
+        l = S.lists.find(l => l.id == x.dataset.l);
         if (!l.items.includes(v.id)) { l.items.push(v.id); toast('Agregada a ' + l.name); } else { l.items = l.items.filter(i => i !== v.id); toast('Quitada de ' + l.name); }
-        S.settings.lastList = l.id; save(); pop.remove();
+        S.settings.lastList = l.id; save();
       });
     };
     b.onclick = open; return open;
@@ -745,11 +767,12 @@
     };
     table();
     app.querySelectorAll('[data-list]').forEach(b => b.onclick = () => { curList = isNaN(+b.dataset.list) ? b.dataset.list : +b.dataset.list; renderLists(); });
-    $('#newlist').onclick = () => { const n = prompt('Nombre de la lista'); if (n && n.trim()) { curList = newList(n).id; renderLists(); } };
+    $('#newlist').onclick = () => askListName(l => { curList = l.id; renderLists(); });
     $('#prac').onclick = () => freeDialog(String(L.id));
     if (!custom) return;
-    $('#ren').onclick = () => { const n = prompt('Nuevo nombre', L.name); if (n && n.trim()) { L.name = n.trim().slice(0, 40); save(); renderLists(); } };
-    $('#del').onclick = () => { if (confirm('¿Eliminar la lista «' + L.name + '»? Las palabras y el progreso se conservan.')) { S.lists = S.lists.filter(x => x !== L); if (S.settings.src === 'L' + L.id) S.settings.src = 'N5'; save(); curList = 'hard'; renderLists(); } };
+    $('#ren').onclick = () => askText({ title: 'Renombrar lista', value: L.name }, n => { L.name = n.slice(0, 40); save(); renderLists(); });
+    $('#del').onclick = () => askConfirm({ title: 'Eliminar lista', lead: `Se eliminará «${esc(L.name)}». Las palabras y tu progreso se conservan.`, ok: 'Eliminar', danger: true },
+      () => { S.lists = S.lists.filter(x => x !== L); if (S.settings.src === 'L' + L.id) S.settings.src = 'N5'; save(); curList = 'hard'; renderLists(); });
     $('#learnL').onclick = () => { S.settings.src = 'L' + L.id; save(); go('study'); startLearn(); };
     const q = $('#q'), res = $('#res');
     q.addEventListener('input', () => {
@@ -818,7 +841,7 @@
           <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn small" id="wsay">${ic('vol')}Escuchar</button><button class="btn small" id="wadd">${ic('plus')}Lista</button></div></div>
         <div class="panel"><h3>Consultar en</h3><input id="lq" placeholder="Palabra en japonés o romaji" style="width:100%"><div class="lookup">${window.LOOKUPS.map((l, i) => `<button class="btn small" data-lk="${i}">${esc(l.n)}</button>`).join('')}</div></div>
       </div>
-      <div class="link-groups">${window.LINKS.map(g => `<div class="panel"><h3>${esc(g.group)}</h3>${g.items.map(l => `<a href="${l.u}" target="_blank" rel="noopener">${esc(l.n)}${ic('ext')}<small>${esc(l.d)}</small></a>`).join('')}</div>`).join('')}</div>
+      <div class="link-groups">${window.LINKS.map(g => `<div class="panel"><h3>${esc(g.group)}</h3>${g.items.map(l => `<a href="${l.u}" target="_blank" rel="noopener" title="${esc(l.d)}">${esc(l.n)}${ic('ext')}<small>${esc(l.d)}</small></a>`).join('')}</div>`).join('')}</div>
     </div></div>`;
     $('#wsay').onclick = () => say(v);
     $('#wadd').onclick = () => addToListPrompt(v);
@@ -828,8 +851,8 @@
   function addToListPrompt(v) {
     openModal(`<h2>Agregar a lista</h2><div class="lead"><span class="jp">${esc(v.w)}</span> · ${esc(v.es)}</div><div class="list-nav">${S.lists.map(l => `<button data-l="${l.id}">${esc(l.name)}<span>${l.items.includes(v.id) ? ic('check') : l.items.length}</span></button>`).join('')}<button class="add" data-l="new">${ic('plus')}Nueva lista</button></div>`, box => {
       box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
-        const l = b.dataset.l === 'new' ? (() => { const n = prompt('Nombre de la lista'); return n && n.trim() && newList(n); })() : S.lists.find(x => x.id == b.dataset.l);
-        if (!l) return; if (!l.items.includes(v.id)) l.items.push(v.id); save(); closeModal(); toast('Agregada a ' + l.name);
+        const add = l => { if (!l.items.includes(v.id)) l.items.push(v.id); save(); closeModal(); toast('Agregada a ' + l.name); };
+        if (b.dataset.l === 'new') askListName(add); else add(S.lists.find(x => x.id == b.dataset.l));
       });
     });
   }
@@ -855,7 +878,8 @@
       g('#ret').value = String(s.retention); g('#th').value = s.theme;
       g('#np').oninput = () => g('#npv').textContent = g('#np').value;
       g('#ex').onclick = exportData; g('#im').onclick = importData;
-      g('#rs').onclick = () => { if (confirm('¿Borrar todo el progreso, las listas y la racha? Esta acción no se puede deshacer.')) { localStorage.removeItem(KEY); S = structuredClone(DEFAULTS); rebuildVocab(); save(true); closeModal(); applyTheme(); renderStreak(); go('study'); } };
+      g('#rs').onclick = () => askConfirm({ title: 'Restablecer progreso', lead: 'Se borrarán todo el progreso, las listas y la racha. Esta acción no se puede deshacer.', ok: 'Restablecer', danger: true },
+        () => { localStorage.removeItem(KEY); S = structuredClone(DEFAULTS); rebuildVocab(); save(true); applyTheme(); renderStreak(); go('study'); });
       g('#ok').onclick = () => {
         s.newPer = +g('#np').value; s.goal = +g('#goal').value; s.retention = +g('#ret').value; FSRS.setRetention(s.retention);
         s.showReading = g('#sr').checked; s.showEn = g('#se').checked; s.autoAudio = g('#au').checked; s.theme = g('#th').value;
@@ -876,9 +900,10 @@
       const f = inp.files[0]; if (!f) return;
       f.text().then(t => {
         const d = JSON.parse(t); if (!d || !d.v || !d.cards) throw new Error('archivo no válido');
-        if (!confirm('El progreso actual se reemplazará por el de la copia. ¿Continuar?')) return;
-        S = Object.assign(structuredClone(DEFAULTS), d); S.settings = Object.assign({}, DEFAULTS.settings, d.settings);
-        rebuildVocab(); save(true); closeModal(); applyTheme(); renderStreak(); go('study'); toast('Progreso importado');
+        askConfirm({ title: 'Importar copia', lead: 'El progreso actual se reemplazará por el de la copia.', ok: 'Importar' }, () => {
+          S = Object.assign(structuredClone(DEFAULTS), d); S.settings = Object.assign({}, DEFAULTS.settings, d.settings);
+          rebuildVocab(); save(true); applyTheme(); renderStreak(); go('study'); toast('Progreso importado');
+        });
       }).catch(e => toast('No se pudo importar: ' + e.message));
     };
     inp.click();

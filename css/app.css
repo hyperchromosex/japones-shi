@@ -60,6 +60,8 @@ svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none;
 .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
 .btn.ghost:hover { background: var(--panel2); color: var(--text); }
 .btn.danger { color: var(--bad); }
+.btn.danger-solid { background: var(--bad); border-color: transparent; color: #fff; }
+.btn.danger-solid:hover { background: var(--bad); filter: brightness(1.08); }
 .btn:disabled { opacity: .4; transform: none; }
 kbd { font: 500 10.5px var(--ui); border: 1px solid var(--line2); border-radius: 5px; padding: 1px 5px; color: var(--muted); line-height: 1.3; }
 .btn.primary kbd { color: rgba(255,255,255,.85); border-color: rgba(255,255,255,.35); }
@@ -269,3 +271,13 @@ body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.l
 .mode.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, var(--panel)), var(--panel) 60%); }
 .mode.hero .n, .m-kanji:not(.dim) .n { color: var(--c); }
 .mode:focus-visible { outline-color: var(--c); }
+
+/* Descubrir compacto: cabe en 1366×657 */
+.disc .panel { padding: 14px 18px; }
+.disc .panel h3 { margin-bottom: 8px; }
+.disc .side { gap: 14px; }
+.link-groups { gap: 14px; }
+.link-groups a { padding: 5px 10px; }
+.link-groups a small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wotd .word { font-size: 52px; line-height: 1.15; }
+.disc .wotd .reading { min-height: 0; font-size: 20px; }
