@@ -24,6 +24,25 @@ def vclass(x):
         if p=='adjective (keiyoushi)': return 'adj-i'
         if p.startswith('adjectival nouns'): return 'adj-na'
     return ''
+import csv,sqlite3
+c=sqlite3.connect('jamdict.db')
+MARK=set()
+for lvl in ['n5','n4']:
+  for r in csv.DictReader(open(f'open-anki-jlpt-decks/src/{lvl}.csv',encoding='utf-8')):
+    if '(する)' in r['reading']: MARK.add(r['expression'])
+# Sustantivos que JMdict marca con する solo en acepciones raras: no se conjugan con する en la práctica.
+NO_SURU={'交番','ノート','パン','プール','マッチ','泥棒','受付','ごちそう','都合','はっきり','プレゼント','タイプ',
+  'かばん','すっと','とうとう','しっかり','しばらく','ひげ','すり','冷房','暖房','交通','病気','原因','意見','留守','水泳','急行'}
+def first_sense_suru(w,r):
+  q='''select e.idseq from Entry e join Kana k on k.idseq=e.idseq left join Kanji j on j.idseq=e.idseq where k.text=? and (j.text=? or ?=?)'''
+  for idseq in dict.fromkeys(x for (x,) in c.execute(q,(r,w,w,r))):
+    sid=c.execute('select min(ID) from Sense where idseq=?',(idseq,)).fetchone()[0]
+    if any('suru' in p for (p,) in c.execute('select text from pos where sid=?',(sid,))): return True
+  return False
+# Correcciones manuales de clase gramatical (revisadas a mano)
+T_FIX={'できる':'v1'}
+NO_CONJ={'余り','いかが','大人','黄色','沢山','多分','まだ','もう','大抵','さっき','ぶどう','寝坊','味','オーバー','反対','一杯',
+  '中々','随分','格好','楽しみ','ソフト','ない','そう','こう'}
 out=[];seenid=set()
 for i,x in enumerate(rows):
     w=x['w'].split(';')[0].strip()
@@ -40,6 +59,9 @@ for i,x in enumerate(rows):
     d=dict(id=i,w=w,r=r,es=es[i],en=x['en'],lv=x['lv'])
     if t: d['t']=t
     if any('suru' in p for p in x['pos']) and t in ('','vs'): d['t']='vs'
+    if w in T_FIX: d['t']=T_FIX[w]
+    if w in NO_CONJ: d.pop('t',None)
+    if d.get('t')=='vs' and (w in NO_SURU or not (x['w'] in MARK or first_sense_suru(w,r))): del d['t']
     out.append(d)
 js='// Vocabulario JLPT N5–N4. Fuente: open-anki-jlpt-decks (MIT), significados en inglés y clases gramaticales de JMdict (EDRDG, CC BY-SA 4.0).\nwindow.VOCAB='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
 open(sys.argv[1],'w',encoding='utf-8').write(js)
