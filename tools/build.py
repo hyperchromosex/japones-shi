@@ -40,28 +40,40 @@ def first_sense_suru(w,r):
     if any('suru' in p for (p,) in c.execute('select text from pos where sid=?',(sid,))): return True
   return False
 # Correcciones manuales de clase gramatical (revisadas a mano)
-T_FIX={'できる':'v1'}
+T_FIX={'できる':'v1','心配':'vs'}
+FIX_W={'伯父':('叔父さん','おじさん'),'いただく':('いただく','いただく'),'お金持ち':('お金持ち','おかねもち'),'堅':('固い','かたい'),
+  '真中':('真ん中','まんなか'),'回る、回す':('回る','まわる'),'パート (タイム)':('パート','パート'),'スーパー (マーケット)':('スーパー','スーパー'),
+  'ラジオカセ':('ラジカセ','ラジカセ'),'ゆっくりと':('ゆっくり','ゆっくり'),'～(て) しまう':('～てしまう','～てしまう'),
+  '～(に) よると':('～によると','～によると'),'落る':('落ちる','おちる'),'終る':('終わる','おわる'),'曲る':('曲がる','まがる'),
+  '楽む':('楽しむ','たのしむ'),'落す':('落とす','おとす'),'～(に) ついて':('～について','～について')}
 NO_CONJ={'余り','いかが','大人','黄色','沢山','多分','まだ','もう','大抵','さっき','ぶどう','寝坊','味','オーバー','反対','一杯',
-  '中々','随分','格好','楽しみ','ソフト','ない','そう','こう'}
+  '中々','随分','格好','楽しみ','ソフト','ない','そう','こう','ゆっくり','レポート'}
 out=[];seenid=set()
+def lookup_pos(w,r):
+  q='''select distinct p.text from Entry e join Kana k on k.idseq=e.idseq left join Kanji j on j.idseq=e.idseq join Sense s on s.idseq=e.idseq join pos p on p.sid=s.ID where k.text=? and (j.text=? or ?=?)'''
+  return [x[0] for x in c.execute(q,(r,w,w,r))]
 for i,x in enumerate(rows):
     w=x['w'].split(';')[0].strip()
     r=x['r']
-    vs=' (する)' in r
+    vs=' (する)' in r or x['w'] in MARK
     r=r.replace(' (する)','').replace('(〜を) ','')
     r=r.split(';')[0].strip()
-    t=vclass(x)
+    # Correcciones verificadas contra JMdict
+    if r.endswith('する') and not w.endswith('する'): r=r[:-2]; vs=True
+    if w in FIX_W: w,r=FIX_W[w]
+    if not r: r=w
+    pos=lookup_pos(w.replace('～',''),r.replace('～','')) or x['pos']
+    t=vclass(dict(w=w,pos=pos))
     if w in ('いい',): t='adj-ii'
     if w.endswith('する') and not t: t='vs-i'
-    if vs and not t: t='vs'
-    if '～' in w or '〜' in w: t=''  # affixes: no conjugation
-    alt=[a.strip() for a in x['w'].split(';')[1:]]
+    if '～' in w or '〜' in w: t=''  # afijos: no se conjugan
+    if t in ('',) and (vs or any('suru' in p for p in pos)): t='vs'
+    if '～' in w or '〜' in w: t=''
     d=dict(id=i,w=w,r=r,es=es[i],en=x['en'],lv=x['lv'])
     if t: d['t']=t
-    if any('suru' in p for p in x['pos']) and t in ('','vs'): d['t']='vs'
     if w in T_FIX: d['t']=T_FIX[w]
     if w in NO_CONJ: d.pop('t',None)
-    if d.get('t')=='vs' and (w in NO_SURU or not (x['w'] in MARK or first_sense_suru(w,r))): del d['t']
+    if d.get('t')=='vs' and (w in NO_SURU or not (vs or first_sense_suru(w,r))): del d['t']
     out.append(d)
 js='// Vocabulario JLPT N5–N4. Fuente: open-anki-jlpt-decks (MIT), significados en inglés y clases gramaticales de JMdict (EDRDG, CC BY-SA 4.0).\nwindow.VOCAB='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
 open(sys.argv[1],'w',encoding='utf-8').write(js)

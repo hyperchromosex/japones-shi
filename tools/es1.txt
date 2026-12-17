@@ -278,7 +278,7 @@
 277|adelante; antes, previo
 278|florecer
 279|redacción, composición
-280|abrir (paraguas), levantar
+280|abrir (un paraguas)
 281|contador de libros
 282|revista
 283|azúcar

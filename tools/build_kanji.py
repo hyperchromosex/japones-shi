@@ -5,7 +5,7 @@ order=[];seen=set()
 for v in V:
   for ch in v['w'].split(';')[0]:
     if ('\u4e00'<=ch<='\u9fff') and ch not in seen: seen.add(ch); order.append(ch)
-LV={'4':'N5','3':'N4','2':'N3','1':'N1'}
+LV={'4':'N5','3':'N4'}
 out=[]
 for k in order:
   r=c.execute('select ID,stroke_count,jlpt,freq from character where literal=?',(k,)).fetchone()
