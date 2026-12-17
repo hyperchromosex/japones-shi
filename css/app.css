@@ -256,3 +256,16 @@ kbd { font: 500 10.5px var(--ui); border: 1px solid var(--line2); border-radius:
 .kwords > span { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; }
 .kwords b { font-size: 16px; color: var(--text); font-weight: 500; }
 .kwords .jp { font-size: 12px; }
+
+/* Color propio para cada modo del inicio */
+.mode { --c: var(--accent); }
+.m-review { --c: #f0657a; } .m-learn { --c: #6aa8ff; } .m-kanji { --c: #b48cff; }
+.m-free { --c: #3ecf8e; } .m-conj { --c: #f0b545; } .m-kana { --c: #4fd1d9; }
+body.light .m-review { --c: #e0485e; } body.light .m-learn { --c: #2f74d6; } body.light .m-kanji { --c: #7c4fd6; }
+body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.light .m-kana { --c: #1497a1; }
+.mode .k { background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); }
+.mode:hover { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.mode:hover .go { color: var(--c); }
+.mode.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, var(--panel)), var(--panel) 60%); }
+.mode.hero .n, .m-kanji:not(.dim) .n { color: var(--c); }
+.mode:focus-visible { outline-color: var(--c); }

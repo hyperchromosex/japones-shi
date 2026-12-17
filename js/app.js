@@ -151,7 +151,7 @@
     const srcOpts = [['N5', 'JLPT N5'], ['N4', 'JLPT N4'], ['ALL', 'N5 + N4']].concat(S.lists.map(l => ['L' + l.id, l.name]));
     const needBackup = Object.keys(S.cards).length > 20 && Date.now() - S.lastBackup > 7 * FSRS.DAY;
     const w = wordOfDay(), kAvail = kanjiAvailable().length, kDone = [...KJ.keys()].filter(kLearned).length;
-    const mode = (a, k, t, d, extra = '', cls = '') => `<div role="button" tabindex="0" class="mode ${cls}" data-a="${a}"><span class="k">${k}</span><span class="t">${t}</span><span class="d">${d}</span>${extra}<span class="go">${ic('right')}</span></div>`;
+    const mode = (a, k, t, d, extra = '', cls = '') => `<div role="button" tabindex="0" class="mode m-${a} ${cls}" data-a="${a}"><span class="k">${k}</span><span class="t">${t}</span><span class="d">${d}</span>${extra}<span class="go">${ic('right')}</span></div>`;
     app.innerHTML = `<div class="wrap">
       ${needBackup ? `<div class="banner">El progreso se guarda solo en este navegador. Última copia: ${S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('es') : 'nunca'}.<button class="btn small" data-a="export">${ic('save')}Exportar copia</button></div>` : ''}
       <div class="home">
@@ -178,7 +178,7 @@
         <div class="main-col">
           <div class="modes">
             ${mode('review', '復習', 'Repasar', due ? 'Tarjetas pendientes' : 'Al día', `<span class="n">${due}</span>`, due ? 'hero' : 'dim')}
-            <div role="button" tabindex="0" class="mode" data-a="learn"><span class="k">新</span><span class="t">Aprender</span><span class="d">${Math.min(set.newPer, pool.length)} nuevas · ${pool.length} restantes</span>
+            <div role="button" tabindex="0" class="mode m-learn" data-a="learn"><span class="k">新</span><span class="t">Aprender</span><span class="d">${Math.min(set.newPer, pool.length)} nuevas · ${pool.length} restantes</span>
               <select id="src" title="Fuente">${srcOpts.map(([v, n]) => `<option value="${v}" ${v === src ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
             ${mode('kanji', '漢字', 'Kanji', kAvail ? `${Math.min(set.newPer, kAvail)} nuevos · ${kAvail} disponibles` : 'Se desbloquean con tus palabras', kAvail ? `<span class="n">${kAvail}</span>` : '', kAvail ? '' : 'dim')}
             ${mode('free', '自由', 'Práctica libre', 'Por listas', hard ? `<span class="n chip">${hard} difíciles</span>` : '')}
