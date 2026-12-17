@@ -31,14 +31,14 @@
     v: 1, cards: {}, custom: [], lists: [], days: {}, frozen: {},
     streak: { count: 0, last: null, freezes: 0 },
     settings: { newPer: 10, goal: 20, src: 'N5', showReading: false, showEn: false, autoAudio: true, theme: 'dark', retention: 0.9,
-      conjForms: ['masu', 'masen', 'mashita', 'te', 'nai', 'ta'], conjPool: 'learned', kanaMode: 'mix', freeMode: 'mix', freeLists: ['hard'], lastList: null },
+      conjForms: ['masu', 'masen', 'mashita', 'te', 'nai', 'ta'], conjPool: 'learned', kanaMode: 'mix', freeMode: 'both', freeLists: ['hard'], lastList: null },
     conjStats: {}, kanaBest: {}, lastBackup: 0, nextListId: 1, nextCustomId: 100000
   };
   let S = load();
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY));
-      if (raw && raw.v) { const s = Object.assign(structuredClone(DEFAULTS), raw); s.settings = Object.assign({}, DEFAULTS.settings, raw.settings); return s; }
+      if (raw && raw.v) { const s = Object.assign(structuredClone(DEFAULTS), raw); s.settings = Object.assign({}, DEFAULTS.settings, raw.settings); s.settings.freeMode = { mix: 'both', r: 'easy', p: 'hard' }[s.settings.freeMode] || s.settings.freeMode; return s; }
     } catch (e) { console.warn(e); }
     return structuredClone(DEFAULTS);
   }
@@ -222,7 +222,7 @@
 
   // ---------- Motor de sesión ----------
   function sessionShell(title) {
-    app.innerHTML = `<div class="session"><div class="s-top"><button class="icon" id="s-exit" title="Salir (Esc)">${ic('x')}</button><span class="title">${esc(title)}</span><div class="bar"><div id="s-prog" style="width:0"></div></div><span id="s-count"></span><button class="icon hidden" id="s-undo" title="Deshacer (←)">${ic('undo')}</button></div>
+    app.innerHTML = `<div class="session"><div class="s-top"><button class="icon" id="s-exit" title="Salir (Esc)">${ic('x')}</button><span class="title">${esc(title)}</span><span class="phase hidden" id="s-phase"></span><div class="bar"><div id="s-prog" style="width:0"></div></div><span id="s-count"></span><button class="icon hidden" id="s-undo" title="Deshacer (←)">${ic('undo')}</button></div>
       <div class="s-body" id="s-body"></div><div class="s-foot" id="s-foot"></div></div>`;
     $('#s-exit').onclick = () => endSession();
   }
@@ -232,6 +232,7 @@
   document.addEventListener('keydown', e => {
     if (!$('#modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); return; }
     if (!session) return;
+    if (e.isComposing || e.keyCode === 229) return; // IME japonés: Enter confirma la conversión, no la respuesta
     if (e.key === 'Escape') { e.preventDefault(); endSession(); return; }
     if ((e.key === 'ArrowLeft' || (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey))) && session.onBack && !typingNow()) { e.preventDefault(); session.onBack(); return; }
     session.onKey && session.onKey(e);
@@ -275,7 +276,7 @@
   function askTyping(v, done) {
     const body = $('#s-body'), foot = $('#s-foot');
     body.innerHTML = `<span class="tag dir">Escritura</span><div class="meaning">${esc(v.es)}</div>${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}
-      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="romaji o kana"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
+      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="kana o romaji"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
     foot.innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
     const inp = $('#ans'); kanaInput(inp); inp.focus();
     let checked = false;
@@ -328,10 +329,25 @@
   }
   function newList(name) { const l = { id: S.nextListId++, name: name.trim().slice(0, 40), items: [] }; S.lists.push(l); save(); return l; }
 
+  // ---------- Fases: fácil (opción múltiple) → difícil (escritura) ----------
+  function setPhase(p) {
+    const el = $('#s-phase'); if (!el) return;
+    el.className = 'phase ' + (p || 'hidden'); el.textContent = p === 'easy' ? 'Fácil' : p === 'hard' ? 'Difícil' : '';
+  }
+  function reviewTools(v) { return `<div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`; }
+  function continueWithTools(v, next) {
+    continueBtn(next, reviewTools(v));
+    $('#audio').onclick = () => say(v); const openList = bindListButton(v), base = session.onKey;
+    session.onKey = e => { const k = e.key.toLowerCase(); if (k === 'l') openList(); else if (k === 'a') say(v); else base(e); };
+  }
+
   // ---------- Repaso (SRS) ----------
+  // Primero las tarjetas de reconocimiento (fácil, opción múltiple) y luego las de escritura (difícil).
+  // La calificación es automática: acierto = Bien, error = Otra vez (vuelve a salir en esta sesión).
   function startReview() {
-    const ks = shuffle(dueKeys()).sort((a, b) => (S.cards[a].st === 'relearn') - (S.cards[b].st === 'relearn'));
-    session = { queue: ks, done: 0, total: ks.length, again: 0, start: Date.now(), history: [] };
+    const ks = shuffle(dueKeys());
+    const r = ks.filter(k => k.endsWith(':r')), p = ks.filter(k => k.endsWith(':p'));
+    session = { queue: r.concat(p), done: 0, total: ks.length, again: 0, start: Date.now(), history: [] };
     sessionShell('Repaso'); nextReview();
   }
   function nextReview() {
@@ -339,7 +355,7 @@
     const extra = s.queue.length - (s.total - s.done);
     setProgress(s.done, s.total, s.done + ' / ' + s.total + (extra > 0 ? '  +' + extra : ''));
     setUndo(s.history.length ? undoReview : null);
-    if (!s.queue.length) { renderStreak(); return summary('お疲れ様', [[s.done, 'repasos'], [s.again, 'repetidas'], [Math.max(1, Math.round((Date.now() - s.start) / 60000)) + ' min', 'tiempo']], []); }
+    if (!s.queue.length) { setPhase(null); renderStreak(); return summary('お疲れ様', [[s.done, 'repasos'], [s.again, 'repetidas'], [Math.max(1, Math.round((Date.now() - s.start) / 60000)) + ' min', 'tiempo']], []); }
     const key = s.queue[0], [idStr, dir] = key.split(':'), v = BY.get(+idStr);
     if (!v) { s.queue.shift(); delete S.cards[key]; return nextReview(); }
     const card = S.cards[key];
@@ -350,42 +366,14 @@
       if (g === 1) { s.again++; s.queue.splice(Math.min(s.queue.length, 4), 0, key); }
       else s.done++;
       if (g === 1 && S.cards[key].lapses === 3) toast(v.w + ' se agregó a Difíciles');
-      nextReview();
     };
-    const prev = FSRS.preview(card);
-    const gradeBar = sug => `<div class="grades">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((n, i) => `<button class="grade g${i + 1} ${sug === i + 1 ? 'sug' : ''}" data-g="${i + 1}">${n}<small>${prev[i]}</small></button>`).join('')}</div>`;
-    const tools = `<div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
-    const bindGrades = sug => {
-      $('#s-foot').innerHTML = gradeBar(sug) + tools;
-      $('#s-foot').querySelectorAll('.grade').forEach(b => b.onclick = () => grade(+b.dataset.g));
-      $('#audio').onclick = () => say(v); const openList = bindListButton(v);
-      session.onKey = e => {
-        const n = +e.key; if (n >= 1 && n <= 4) return grade(n);
-        if (e.key === 'Enter' && sug) { e.preventDefault(); return grade(sug); }
-        if (e.key === ' ' && !sug) { e.preventDefault(); return grade(3); }
-        if (e.key.toLowerCase() === 'a') say(v);
-        if (e.key.toLowerCase() === 'l') openList();
-      };
-    };
-    if (dir === 'r') {
-      const showR = S.settings.showReading && v.w !== v.r;
-      $('#s-body').innerHTML = `<span class="tag dir">Reconocer</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${showR ? esc(v.r) : ''}</div><div class="meaning">&nbsp;</div>`;
-      $('#s-foot').innerHTML = `<button class="btn primary" id="flip">Mostrar respuesta <kbd>Espacio</kbd></button>`;
-      if (S.settings.autoAudio) say(v);
-      const flip = () => {
-        $('#s-body').innerHTML = `<span class="tag dir">Reconocer</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
-        bindGrades(0);
-      };
-      $('#flip').onclick = flip;
-      session.onKey = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
-    } else {
-      askTyping(v, ok => bindGrades(ok ? 3 : 1));
-    }
+    if (dir === 'r') { setPhase('easy'); askChoice(v, 'r', ok => { grade(ok ? 3 : 1); nextReview(); }); }
+    else { setPhase('hard'); askTyping(v, ok => { grade(ok ? 3 : 1); setUndo(undoReview); continueWithTools(v, nextReview); }); }
   }
   function undoReview() {
     const s = session, h = s && s.history.pop(); if (!h) return;
     S.cards[h.key] = h.card; s.queue = h.queue; s.done = h.done; s.again = h.again;
-    countAnswer(-1); toast('Calificación deshecha'); nextReview();
+    countAnswer(-1); toast('Respuesta deshecha'); nextReview();
   }
 
   // ---------- Aprender (lotes de palabras nuevas) ----------
@@ -393,7 +381,7 @@
     const pool = newPool(S.settings.src);
     if (!pool.length) return toast('No quedan palabras nuevas en esta fuente.');
     const items = pool.slice(0, S.settings.newPer);
-    session = { items, i: 0, quiz: [], errors: {}, known: new Set(), steps: {} };
+    session = { items, i: 0, queue: [], errors: {}, known: new Set() };
     sessionShell('Aprender'); presentNext();
   }
   function presentNext() {
@@ -415,29 +403,35 @@
       const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'a') say(v); if (k === 'l') openList();
     };
   }
-  // Cada palabra pasa por 3 pasos: elegir significado, elegir palabra, escribirla.
+  // Fácil: cada palabra en opción múltiple en ambas direcciones. Difícil: escribir cada palabra.
   function startQuiz() {
     const s = session; setUndo(null);
     s.items.filter(v => s.known.has(v.id)).forEach(v => schedule(v, 4));
     const rest = s.items.filter(v => !s.known.has(v.id));
     if (!rest.length) return finishLearn();
-    s.quiz = shuffle(rest.map(v => v.id)); rest.forEach(v => { s.steps[v.id] = 0; s.errors[v.id] = 0; });
-    s.totalSteps = rest.length * 3; quizNext();
+    rest.forEach(v => s.errors[v.id] = 0);
+    const ids = rest.map(v => v.id);
+    s.easy = shuffle(ids.map(id => ({ id, d: 'r' }))).concat(shuffle(ids.map(id => ({ id, d: 'p' }))));
+    s.hard = shuffle(ids.map(id => ({ id, d: 't' })));
+    s.total = s.easy.length + s.hard.length; s.done = 0;
+    drill(s, () => finishLearn(), (v, ok) => { if (!ok) s.errors[v.id]++; });
   }
-  function quizNext() {
-    const s = session; if (!s) return;
-    const doneSteps = Object.values(s.steps).reduce((a, b) => a + b, 0);
-    setProgress(doneSteps, s.totalSteps, Math.round(doneSteps / s.totalSteps * 100) + ' %');
-    if (!s.quiz.length) return finishLearn();
-    const id = s.quiz.shift(), v = BY.get(id), step = s.steps[id];
-    const after = ok => {
-      countAnswer();
-      if (ok) { s.steps[id]++; if (s.steps[id] < 3) s.quiz.splice(Math.min(s.quiz.length, 2 + (Math.random() * 3 | 0)), 0, id); }
-      else { s.errors[id]++; s.steps[id] = Math.max(0, s.steps[id] - 1); s.quiz.splice(Math.min(s.quiz.length, 2), 0, id); }
+  // Motor común: recorre s.easy y luego s.hard; los errores vuelven a salir más adelante en la misma fase.
+  function drill(s, onEnd, onAnswer) {
+    const next = () => {
+      if (session !== s) return;
+      const q = s.easy.length ? s.easy : s.hard;
+      setProgress(s.done, s.total, s.done + ' / ' + s.total);
+      if (!q.length) { setPhase(null); return onEnd(); }
+      const it = q.shift(), v = BY.get(it.id); if (!v) { s.done++; return next(); }
+      const after = ok => {
+        countAnswer(); onAnswer && onAnswer(v, ok);
+        if (ok) s.done++; else q.splice(Math.min(q.length, 3), 0, it);
+      };
+      if (it.d === 't') { setPhase('hard'); askTyping(v, ok => { after(ok); continueWithTools(v, next); }); }
+      else { setPhase('easy'); askChoice(v, it.d, ok => { after(ok); next(); }); }
     };
-    if (step === 0) askChoice(v, 'r', ok => { after(ok); quizNext(); });
-    else if (step === 1) askChoice(v, 'p', ok => { after(ok); quizNext(); });
-    else askTyping(v, ok => { after(ok); continueBtn(quizNext); });
+    next();
   }
   function schedule(v, g) { const now = Date.now(); S.cards[v.id + ':r'] = FSRS.review(null, g, now); S.cards[v.id + ':p'] = FSRS.review(null, g, now); }
   function finishLearn() {
@@ -467,7 +461,7 @@
     openModal(`<h2>Práctica libre</h2><div class="lead">No modifica los intervalos de repaso.</div>
       <div class="sec">Listas</div>
       <div class="checks">${ls.map(l => `<label><input type="checkbox" value="${l.id}" ${chosen.has(String(l.id)) ? 'checked' : ''} ${l.items.length ? '' : 'disabled'}> ${esc(l.name)} <span class="muted">${l.items.length}</span></label>`).join('')}</div>
-      <div class="field">Modo<select id="fm"><option value="mix">Mixto</option><option value="r">Reconocer</option><option value="p">Escribir</option></select></div>
+      <div class="field">Modo<select id="fm"><option value="both">Fácil → Difícil</option><option value="easy">Solo fácil (opción múltiple)</option><option value="hard">Solo difícil (escribir)</option></select></div>
       <div class="modal-actions"><button class="btn ghost" id="cx">Cancelar</button><button class="btn primary" id="ok">Empezar</button></div>`, box => {
       box.querySelector('#fm').value = set.freeMode;
       box.querySelector('#cx').onclick = closeModal;
@@ -481,24 +475,14 @@
     });
   }
   function startFree(ids) {
-    session = { queue: shuffle(ids.slice()), total: ids.length, done: 0, wrong: 0, ids };
-    sessionShell('Práctica libre'); freeNext();
+    const m = S.settings.freeMode;
+    const s = session = { ids, wrong: 0, done: 0 };
+    s.easy = m === 'hard' ? [] : shuffle(ids.map(id => ({ id, d: Math.random() < .6 ? 'r' : 'p' })));
+    s.hard = m === 'easy' ? [] : shuffle(ids.map(id => ({ id, d: 't' })));
+    s.total = s.easy.length + s.hard.length;
+    sessionShell('Práctica libre');
+    drill(s, () => summary('おしまい', [[ids.length, 'palabras'], [s.wrong, 'errores']], [], () => startFree(ids)), (v, ok) => { if (!ok) s.wrong++; });
   }
-  function freeNext() {
-    const s = session; if (!s) return;
-    setProgress(s.done, s.total);
-    if (!s.queue.length) return summary('おしまい', [[s.total, 'palabras'], [s.wrong, 'errores']], [], () => startFree(s.ids));
-    const id = s.queue.shift(), v = BY.get(id); if (!v) return freeNext();
-    const mode = S.settings.freeMode === 'mix' ? pick(['r', 'r', 'p']) : S.settings.freeMode;
-    const after = ok => { countAnswer(); if (ok) s.done++; else { s.wrong++; s.queue.splice(Math.min(s.queue.length, 3), 0, id); } };
-    if (mode === 'r') askChoice(v, 'r', ok => { after(ok); freeNext(); });
-    else askTyping(v, ok => {
-      after(ok); continueBtn(freeNext, listButton());
-      const openList = bindListButton(v), base = session.onKey;
-      session.onKey = e => { if (e.key.toLowerCase() === 'l') openList(); else base(e); };
-    });
-  }
-
   // ---------- Conjugación ----------
   function conjDialog() {
     const set = S.settings, st = S.conjStats;
@@ -545,7 +529,7 @@
     const base = v.t === 'vs' ? v.w + 'する' : v.w, baseR = v.t === 'vs' ? v.r + 'する' : v.r;
     $('#s-body').innerHTML = `<span class="tag">${typeName(v.t)}</span><div class="word ${sizeCls(base)}">${esc(base)}</div><div class="reading" style="font-size:19px">${base !== baseR ? esc(baseR) + ' · ' : ''}<span class="muted" style="font-family:var(--ui)">${esc(v.es)}</span></div>
       <span class="tag dir" style="margin-top:4px">${esc(f.label)} · <span class="jp">${esc(f.ex)}</span></span>
-      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="romaji o kana"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
+      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="kana o romaji"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
     $('#s-foot').innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
     const inp = $('#ans'); kanaInput(inp); inp.focus();
     let checked = false;
