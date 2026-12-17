@@ -256,7 +256,7 @@
   function endSession() { if (session && session.timer) clearInterval(session.timer); session = null; 'speechSynthesis' in window && speechSynthesis.cancel(); go('study'); }
   document.addEventListener('keydown', e => {
     if (!$('#modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); return; }
-    if (!session) return;
+    if (!session) { if (e.key === '/' && tab === 'lists' && !typingNow() && $('#flt')) { e.preventDefault(); $('#flt').focus(); } return; }
     if (e.isComposing || e.keyCode === 229) return; // IME japonés: Enter confirma la conversión, no la respuesta
     if (e.key === 'Escape') { e.preventDefault(); endSession(); return; }
     if ((e.key === 'ArrowLeft' || (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey))) && session.onBack && !typingNow()) { e.preventDefault(); session.onBack(); return; }
@@ -738,7 +738,22 @@
   }
 
   // ---------- Listas ----------
-  let curList = 'hard';
+  let curList = 'hard', listQuery = '';
+  // Coincidencia para buscar: kanji, kana, romaji (también a medio escribir) o significado
+  function queryParts(t) {
+    const q = t.trim(), low = q.toLowerCase(), latin = /^[a-z' -]+$/i.test(q);
+    const kana = latin ? Kana.norm(Kana.toKana(low, false).replace(/[a-z' -]+$/i, '')) : Kana.norm(q);
+    return { q, low, latin, kana, rom: low.replace(/[\s'-]/g, '') };
+  }
+  // Tolera vocales largas escritas de otra forma (こうひい = コーヒー, せんせえ = せんせい)
+  const loose = s => Kana.norm(s).replace(/([おこそとのほもよろごぞどぼぽょ])う/g, '$1お').replace(/([えけせてねへめれげぜでべぺ])い/g, '$1え');
+  function matchWord(v, P) {
+    if (!P.q) return true;
+    if (v.w.includes(P.q)) return true;
+    if (P.kana && (loose(v.r).includes(loose(P.kana)) || Kana.norm(v.w).includes(P.kana))) return true;
+    if (P.latin && P.rom.length > 1 && Kana.toRomaji(v.r).includes(P.rom)) return true;
+    return v.es.toLowerCase().includes(P.low) || (v.en || '').toLowerCase().includes(P.low);
+  }
   function renderLists() {
     const ls = allLists(), sys = systemLists();
     let L = ls.find(l => String(l.id) === String(curList)) || ls[0]; curList = L.id;
@@ -750,15 +765,23 @@
         <button class="add" id="newlist">${ic('plus')}Nueva lista</button></div>
       <div class="list-main">
         <div class="list-head"><h2>${esc(L.name)} <span>${L.items.length}</span></h2>
+          <div class="filter">${ic('search')}<input id="flt" value="${esc(listQuery)}" placeholder="Buscar: romaji, kana o español" autocomplete="off" title="Atajo: /"></div>
           ${custom ? `<button class="btn small ghost" id="ren">Renombrar</button><button class="btn small ghost danger" id="del">Eliminar</button><button class="btn small" id="learnL">Aprender</button>` : ''}
           <button class="btn small primary" id="prac" ${L.items.length ? '' : 'disabled'}>Practicar</button></div>
-        ${custom ? `<div class="search">${ic('search')}<input id="q" placeholder="Agregar palabra: kanji, kana, romaji o español" autocomplete="off"><div class="results hidden" id="res"></div></div>` : ''}
+        ${custom ? `<div class="search">${ic('plus')}<input id="q" placeholder="Agregar palabra: kanji, kana, romaji o español" autocomplete="off"><div class="results hidden" id="res"></div></div>` : ''}
         <div class="table" id="tbl"></div>
       </div></div></div>`;
     const table = () => {
-      const items = L.items.map(id => BY.get(id)).filter(Boolean);
-      $('#tbl').innerHTML = items.length ? items.map(v => row(v, custom ? 'rm' : 'say')).join('')
-        : `<div class="empty">${custom ? 'Lista vacía. Usa la búsqueda o el botón Lista durante el estudio.' : 'Se completa automáticamente durante el estudio.'}</div>`;
+      const all = L.items.map(id => BY.get(id)).filter(Boolean), P = queryParts(listQuery);
+      const items = all.filter(v => matchWord(v, P));
+      let also = '';
+      if (P.q) {
+        const others = allLists().filter(o => String(o.id) !== String(L.id)).map(o => [o, o.items.map(id => BY.get(id)).filter(v => v && matchWord(v, P)).length]).filter(x => x[1]);
+        if (others.length) also = `<span class="sep">·</span>También en: ${others.map(([o, n]) => `<button data-go="${o.id}">${esc(o.name)} <span>${n}</span></button>`).join('')}`;
+      }
+      $('#tbl').innerHTML = (P.q ? `<div class="also"><span>${items.length} de ${all.length}</span>${also}</div>` : '') + (items.length ? items.map(v => row(v, custom ? 'rm' : 'say')).join('')
+        : `<div class="empty">${P.q ? 'Sin resultados en esta lista.' : custom ? 'Lista vacía. Usa la búsqueda o el botón Lista durante el estudio.' : 'Se completa automáticamente durante el estudio.'}</div>`);
+      $('#tbl').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { curList = isNaN(+b.dataset.go) ? b.dataset.go : +b.dataset.go; renderLists(); });
       app.querySelector('.list-head h2 span').textContent = L.items.length;
       const nb = app.querySelector('.list-nav button.on span'); if (nb) nb.textContent = L.items.length;
       $('#prac').disabled = !L.items.length;
@@ -766,6 +789,10 @@
       $('#tbl').querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(BY.get(+b.dataset.say)));
     };
     table();
+    const flt = $('#flt');
+    flt.addEventListener('input', () => { listQuery = flt.value; table(); });
+    flt.addEventListener('keydown', e => { if (e.key === 'Escape') { flt.value = listQuery = ''; table(); flt.blur(); } });
+    if (listQuery) { flt.focus(); flt.setSelectionRange(flt.value.length, flt.value.length); }
     app.querySelectorAll('[data-list]').forEach(b => b.onclick = () => { curList = isNaN(+b.dataset.list) ? b.dataset.list : +b.dataset.list; renderLists(); });
     $('#newlist').onclick = () => askListName(l => { curList = l.id; renderLists(); });
     $('#prac').onclick = () => freeDialog(String(L.id));
@@ -799,10 +826,11 @@
     return `<div class="row"><span class="w">${esc(v.w)}</span><span class="r">${v.w !== v.r ? esc(v.r) : ''}</span><span>${esc(v.es)}</span>${status(v)}${btn}</div>`;
   }
   function search(t) {
-    const low = t.toLowerCase(), kana = /^[a-z' -]+$/i.test(t) ? Kana.norm(Kana.toKana(low, true)) : Kana.norm(t);
+    const P = queryParts(t), low = P.low, kana = P.kana;
     const sc = v => {
-      if (v.w === t || Kana.norm(v.r) === kana) return 0;
+      if (v.w === t || (kana && Kana.norm(v.r) === kana)) return 0;
       if (v.w.includes(t) || (kana && Kana.norm(v.r).startsWith(kana))) return 1;
+      if ((kana && loose(v.r).includes(loose(kana))) || (P.latin && P.rom.length > 1 && Kana.toRomaji(v.r).includes(P.rom))) return 1.5;
       if (new RegExp('(^|[ ,;(])' + low.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(v.es.toLowerCase())) return 2;
       if (v.es.toLowerCase().includes(low)) return 3;
       if ((v.en || '').toLowerCase().includes(low)) return 4;
