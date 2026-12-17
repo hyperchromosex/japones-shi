@@ -11,7 +11,7 @@ App personal de Damy para practicar japonés. Él pide cambios en el chat; los c
 - Atajos de teclado en todo: 1–4, Espacio, Enter, Tab, A, L, Esc.
 
 ## Datos
-`data/vocab.js` se genera con un script (lista JLPT N5–N4 de open-anki-jlpt-decks + clases gramaticales de JMdict + traducciones al español). Campos: `id, w (palabra), r (lectura), es, en, lv (N5/N4), t (clase: v1, v5k…, vs, vs-i, vk, adj-i, adj-na)`. Los ids de palabras propias empiezan en 100000. No cambiar ids existentes: las tarjetas guardadas dependen de ellos.
+`data/vocab.js` se genera con un script (lista JLPT N5–N4 de open-anki-jlpt-decks + clases gramaticales de JMdict + traducciones al español). Campos: `id, w (palabra), r (lectura), es, en, lv (N5/N4), t (clase: v1, v5k…, vs, vs-i, vk, adj-i, adj-na)`. Los ids de palabras propias empiezan en 100000. `data/kanji.js` (tools/build_kanji.py, KANJIDIC2): `k, es, en, on, kun, s, lv, f`. Claves de tarjetas: `<id>:r` reconocer, `<id>:p` escribir, `K<kanji>:m` significado, `K<kanji>:y` lectura. No cambiar ids existentes: las tarjetas guardadas dependen de ellos.
 
 ## Probar
 Playwright + Chrome con viewport 1366×657 abriendo `file://.../index.html`; revisar que no haya errores de consola y tomar capturas de cada modo.

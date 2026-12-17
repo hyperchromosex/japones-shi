@@ -24,6 +24,7 @@ powershell -ExecutionPolicy Bypass -File .\crear-acceso-directo.ps1
 
 - **Repasar**: repetición espaciada con FSRS-5, el algoritmo que usa Anki hoy. Cada palabra tiene dos tarjetas: reconocer (japonés → significado) y producir (significado → japonés, escribiendo en romaji, que se convierte en kana mientras escribes).
 - **Aprender nuevas**: lotes de 5 a 15 palabras (N5, N4 o tus listas). Primero se presentan y luego cada una pasa por tres pruebas: elegir el significado, elegir la palabra y escribirla. Después entran a tus repasos.
+- **Kanji**: se desbloquean con las palabras que ya aprendiste (primero los que aparecen en más de tus palabras). Cada kanji trae significado en español, lecturas on/kun y palabras de ejemplo. Fácil: elegir el significado; difícil: escribir una lectura. Entran al mismo repaso diario.
 - **Práctica libre**: una o varias listas combinadas, sin tocar el calendario de repasos. Hay listas automáticas: *Difíciles* (falladas 3 veces o más), *Fallos de esta semana*, *Aprendidas hoy* y *Todas las aprendidas*.
 - **Conjugación**: ます, ません, ました, て, た, ない, なかった, たい, ましょう, potencial, volitivo y formas de adjetivos い/な. Pregunta más las formas en las que fallas más.
 - **Kana rápido**: 60 segundos leyendo palabras en hiragana, katakana o mixto.
@@ -46,10 +47,12 @@ js/conj.js        conjugaciones
 js/kana.js        romaji → kana, normalización
 js/links.js       enlaces de la pestaña Descubrir
 data/vocab.js     vocabulario JLPT N5–N4 (1.386 palabras)
+data/kanji.js     778 kanji que aparecen en ese vocabulario (KANJIDIC2)
 ```
 
 ## Créditos y licencias de los datos
 
 - Listas JLPT de Jonathan Waller (tanos.co.uk), CC BY, vía [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT).
+- Kanji, lecturas y significados en español de [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project), © EDRDG, CC BY-SA 4.0.
 - Clases gramaticales de [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html), © EDRDG, CC BY-SA 4.0.
 - Significados en español traducidos para este proyecto.

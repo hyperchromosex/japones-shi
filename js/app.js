@@ -150,7 +150,7 @@
     const n5 = window.VOCAB.filter(v => v.lv === 'N5'), n4 = window.VOCAB.filter(v => v.lv === 'N4');
     const srcOpts = [['N5', 'JLPT N5'], ['N4', 'JLPT N4'], ['ALL', 'N5 + N4']].concat(S.lists.map(l => ['L' + l.id, l.name]));
     const needBackup = Object.keys(S.cards).length > 20 && Date.now() - S.lastBackup > 7 * FSRS.DAY;
-    const w = wordOfDay();
+    const w = wordOfDay(), kAvail = kanjiAvailable().length, kDone = [...KJ.keys()].filter(kLearned).length;
     const mode = (a, k, t, d, extra = '', cls = '') => `<div role="button" tabindex="0" class="mode ${cls}" data-a="${a}"><span class="k">${k}</span><span class="t">${t}</span><span class="d">${d}</span>${extra}<span class="go">${ic('right')}</span></div>`;
     app.innerHTML = `<div class="wrap">
       ${needBackup ? `<div class="banner">El progreso se guarda solo en este navegador. Última copia: ${S.lastBackup ? new Date(S.lastBackup).toLocaleDateString('es') : 'nunca'}.<button class="btn small" data-a="export">${ic('save')}Exportar copia</button></div>` : ''}
@@ -170,14 +170,17 @@
               <div class="stat"><b>${Math.max(0, tomorrow)}</b><span>Repasos mañana</span></div>
               <div class="stat"><b>${n5.filter(v => isLearned(v.id)).length}<em> / ${n5.length}</em></b><span>JLPT N5</span></div>
               <div class="stat"><b>${n4.filter(v => isLearned(v.id)).length}<em> / ${n4.length}</em></b><span>JLPT N4</span></div>
+              <div class="stat"><b>${kDone}</b><span>Kanji aprendidos</span></div>
+              <div class="stat"><b>${kAvail}</b><span>Kanji disponibles</span></div>
             </div>
           </div>
         </div>
         <div class="main-col">
           <div class="modes">
-            ${mode('review', '復習', 'Repasar', due ? 'Tarjetas pendientes' : 'Al día', `<span class="n">${due}</span>`, 'big ' + (due ? 'hero' : 'dim'))}
+            ${mode('review', '復習', 'Repasar', due ? 'Tarjetas pendientes' : 'Al día', `<span class="n">${due}</span>`, due ? 'hero' : 'dim')}
             <div role="button" tabindex="0" class="mode" data-a="learn"><span class="k">新</span><span class="t">Aprender</span><span class="d">${Math.min(set.newPer, pool.length)} nuevas · ${pool.length} restantes</span>
               <select id="src" title="Fuente">${srcOpts.map(([v, n]) => `<option value="${v}" ${v === src ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+            ${mode('kanji', '漢字', 'Kanji', kAvail ? `${Math.min(set.newPer, kAvail)} nuevos · ${kAvail} disponibles` : 'Se desbloquean con tus palabras', kAvail ? `<span class="n">${kAvail}</span>` : '', kAvail ? '' : 'dim')}
             ${mode('free', '自由', 'Práctica libre', 'Por listas', hard ? `<span class="n chip">${hard} difíciles</span>` : '')}
             ${mode('conj', '活用', 'Conjugación', 'Verbos y adjetivos')}
             ${mode('kana', 'かな', 'Kana rápido', `Sprint de 60 s · récord ${S.kanaBest[set.kanaMode] || 0}`)}
@@ -195,8 +198,9 @@
     const sel = $('#src'); sel.onclick = e => e.stopPropagation(); sel.onkeydown = e => e.stopPropagation();
     sel.onchange = () => { set.src = sel.value; save(); renderHome(); };
     const act = a => {
-      if (a === 'review') { if (due) startReview(); else toast('No hay repasos pendientes.'); }
+      if (a === 'review') { if (dueKeys().length) startReview(); else toast('No hay repasos pendientes.'); }
       if (a === 'learn') startLearn();
+      if (a === 'kanji') startKanji();
       if (a === 'free') freeDialog();
       if (a === 'conj') conjDialog();
       if (a === 'kana') kanaDialog();
@@ -263,7 +267,7 @@
       box.classList.add('done');
       btns.forEach((b, j) => { if (opts[j] === v) b.classList.add('ok'); });
       if (!ok) btns[i].classList.add('no');
-      body.innerHTML = `<span class="verdict ${ok ? 'ok' : 'no'}">${verdictHTML(ok)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>`;
+      body.innerHTML = `<span class="verdict ${ok ? 'ok' : 'no'}">${verdictHTML(ok)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${kanjiChips(v)}`;
       if (dir === 'p' && S.settings.autoAudio) say(v);
       session.onKey = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(ok); } };
       if (ok) setTimeout(() => { if (session) done(ok); }, 750);
@@ -286,7 +290,7 @@
       const ok = !giveUp && matches(inp.value, v);
       inp.classList.add(ok ? 'ok' : 'no'); inp.disabled = true;
       const vd = $('#verdict'); vd.className = 'verdict ' + (ok ? 'ok' : 'no'); vd.innerHTML = verdictHTML(ok, giveUp ? 'Respuesta' : '');
-      $('#reveal').innerHTML = `<span class="word ${sizeCls(v.w)}" style="font-size:42px">${esc(v.w)}</span>${v.w !== v.r ? '<br>' + esc(v.r) : ''}`;
+      $('#reveal').innerHTML = `<span class="word ${sizeCls(v.w)}" style="font-size:42px">${esc(v.w)}</span>${v.w !== v.r ? '<br>' + esc(v.r) : ''}${kanjiChips(v)}`;
       if (S.settings.autoAudio) say(v);
       done(ok, inp.value);
     };
@@ -346,7 +350,7 @@
   // La calificación es automática: acierto = Bien, error = Otra vez (vuelve a salir en esta sesión).
   function startReview() {
     const ks = shuffle(dueKeys());
-    const r = ks.filter(k => k.endsWith(':r')), p = ks.filter(k => k.endsWith(':p'));
+    const r = ks.filter(k => /:[rm]$/.test(k)), p = ks.filter(k => /:[py]$/.test(k));
     session = { queue: r.concat(p), done: 0, total: ks.length, again: 0, start: Date.now(), history: [] };
     sessionShell('Repaso'); nextReview();
   }
@@ -356,7 +360,7 @@
     setProgress(s.done, s.total, s.done + ' / ' + s.total + (extra > 0 ? '  +' + extra : ''));
     setUndo(s.history.length ? undoReview : null);
     if (!s.queue.length) { setPhase(null); renderStreak(); return summary('お疲れ様', [[s.done, 'repasos'], [s.again, 'repetidas'], [Math.max(1, Math.round((Date.now() - s.start) / 60000)) + ' min', 'tiempo']], []); }
-    const key = s.queue[0], [idStr, dir] = key.split(':'), v = BY.get(+idStr);
+    const key = s.queue[0], isK = key[0] === 'K', dir = key.slice(-1), v = isK ? KJ.get(key.slice(1, -2)) : BY.get(+key.split(':')[0]);
     if (!v) { s.queue.shift(); delete S.cards[key]; return nextReview(); }
     const card = S.cards[key];
     const grade = g => {
@@ -365,9 +369,11 @@
       s.queue.shift();
       if (g === 1) { s.again++; s.queue.splice(Math.min(s.queue.length, 4), 0, key); }
       else s.done++;
-      if (g === 1 && S.cards[key].lapses === 3) toast(v.w + ' se agregó a Difíciles');
+      if (g === 1 && !isK && S.cards[key].lapses === 3) toast(v.w + ' se agregó a Difíciles');
     };
-    if (dir === 'r') { setPhase('easy'); askChoice(v, 'r', ok => { grade(ok ? 3 : 1); nextReview(); }); }
+    if (dir === 'm') { setPhase('easy'); askKanjiChoice(v, ok => { grade(ok ? 3 : 1); nextReview(); }); }
+    else if (dir === 'y') { setPhase('hard'); askKanjiTyping(v, ok => { grade(ok ? 3 : 1); setUndo(undoReview); continueBtn(nextReview); }); }
+    else if (dir === 'r') { setPhase('easy'); askChoice(v, 'r', ok => { grade(ok ? 3 : 1); nextReview(); }); }
     else { setPhase('hard'); askTyping(v, ok => { grade(ok ? 3 : 1); setUndo(undoReview); continueWithTools(v, nextReview); }); }
   }
   function undoReview() {
@@ -391,7 +397,7 @@
     setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
     const back = () => { if (s.i > 0) { s.i--; s.known.delete(s.items[s.i].id); presentNext(); } };
     setUndo(s.i > 0 ? back : null);
-    $('#s-body').innerHTML = `<span class="tag dir">Nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}`;
+    $('#s-body').innerHTML = `<span class="tag dir">Nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}${kanjiChips(v)}`;
     $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocida <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
       <div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
     say(v);
@@ -423,12 +429,13 @@
       const q = s.easy.length ? s.easy : s.hard;
       setProgress(s.done, s.total, s.done + ' / ' + s.total);
       if (!q.length) { setPhase(null); return onEnd(); }
-      const it = q.shift(), v = BY.get(it.id); if (!v) { s.done++; return next(); }
+      const it = q.shift(), v = it.k ? KJ.get(it.k) : BY.get(it.id); if (!v) { s.done++; return next(); }
       const after = ok => {
         countAnswer(); onAnswer && onAnswer(v, ok);
         if (ok) s.done++; else q.splice(Math.min(q.length, 3), 0, it);
       };
-      if (it.d === 't') { setPhase('hard'); askTyping(v, ok => { after(ok); continueWithTools(v, next); }); }
+      if (it.k) { if (it.d === 't') { setPhase('hard'); askKanjiTyping(v, ok => { after(ok); continueBtn(next); }); } else { setPhase('easy'); askKanjiChoice(v, ok => { after(ok); next(); }); } }
+      else if (it.d === 't') { setPhase('hard'); askTyping(v, ok => { after(ok); continueWithTools(v, next); }); }
       else { setPhase('easy'); askChoice(v, it.d, ok => { after(ok); next(); }); }
     };
     next();
@@ -483,6 +490,115 @@
     sessionShell('Práctica libre');
     drill(s, () => summary('おしまい', [[ids.length, 'palabras'], [s.wrong, 'errores']], [], () => startFree(ids)), (v, ok) => { if (!ok) s.wrong++; });
   }
+  // ---------- Kanji ----------
+  // Los kanji se desbloquean a partir de las palabras que ya aprendiste.
+  const KJ = new Map((window.KANJI || []).map(k => [k.k, k]));
+  const kanjiOf = w => [...new Set([...(w || '')].filter(ch => KJ.has(ch)))];
+  const kLearned = k => !!S.cards['K' + k + ':m'];
+  const firstMeaning = s => s.split(',')[0].trim();
+  const fmtKun = r => r.includes('.') ? r.replace(/^(.+?)\.(.+)$/, '$1<span class="oku">$2</span>') : r;
+  function kanjiReadings(kj) {
+    const set = new Set();
+    kj.on.forEach(r => set.add(Kana.norm(r)));
+    kj.kun.forEach(r => { set.add(Kana.norm(r.replace('.', ''))); set.add(Kana.norm(r.split('.')[0])); });
+    return set;
+  }
+  function kanjiAvailable() {
+    const count = new Map();
+    VOC.forEach(v => { if (isLearned(v.id)) kanjiOf(v.w).forEach(k => count.set(k, (count.get(k) || 0) + 1)); });
+    return [...count.keys()].filter(k => !kLearned(k)).sort((a, b) => count.get(b) - count.get(a) || (KJ.get(a).f || 3000) - (KJ.get(b).f || 3000)).map(k => KJ.get(k));
+  }
+  function kanjiWords(k, n = 4) {
+    const ws = VOC.filter(v => v.w.includes(k) && !/[～〜]/.test(v.w));
+    return ws.filter(v => isLearned(v.id)).concat(ws.filter(v => !isLearned(v.id))).slice(0, n);
+  }
+  function kanjiChips(v) {
+    const ks = kanjiOf(v.w); if (!ks.length) return '';
+    return `<div class="kchips">${ks.map(k => `<span class="kc"><b class="jp">${k}</b>${esc(firstMeaning(KJ.get(k).es))}</span>`).join('')}</div>`;
+  }
+  function kanjiDetail(kj, big) {
+    const words = kanjiWords(kj.k);
+    return `<div class="word ${big ? '' : 'md'}">${esc(kj.k)}</div><div class="meaning">${esc(kj.es)}</div>
+      <div class="kread">${kj.on.length ? `<span><em>on</em><span class="jp">${kj.on.map(esc).join('、')}</span></span>` : ''}${kj.kun.length ? `<span><em>kun</em><span class="jp">${kj.kun.map(fmtKun).join('、')}</span></span>` : ''}</div>
+      ${words.length ? `<div class="kwords">${words.map(v => `<span><b class="jp">${esc(v.w)}</b><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span>${esc(firstMeaning(v.es))}</span>`).join('')}</div>` : ''}`;
+  }
+  function askKanjiChoice(kj, doneCb) {
+    const others = [], seen = new Set([firstMeaning(kj.es)]), pool = [...KJ.values()].filter(x => x.es !== x.en);
+    while (others.length < 3) { const x = pick(pool); const m = firstMeaning(x.es); if (!seen.has(m)) { seen.add(m); others.push(x); } }
+    const opts = shuffle([kj].concat(others));
+    const body = $('#s-body'), foot = $('#s-foot');
+    body.innerHTML = `<span class="tag dir">Kanji · significado</span><div class="word">${esc(kj.k)}</div>`;
+    foot.innerHTML = `<div class="choices">${opts.map((o, i) => `<button class="choice" data-i="${i}"><span class="num">${i + 1}</span>${esc(firstMeaning(o.es))}</button>`).join('')}</div>`;
+    let answered = false, fired = false;
+    const done = ok => { if (!fired) { fired = true; doneCb(ok); } };
+    const choose = i => {
+      if (answered) return; answered = true;
+      const ok = opts[i] === kj, box = foot.querySelector('.choices'), btns = box.querySelectorAll('.choice');
+      box.classList.add('done'); btns[opts.indexOf(kj)].classList.add('ok'); if (!ok) btns[i].classList.add('no');
+      body.innerHTML = `<span class="verdict ${ok ? 'ok' : 'no'}">${verdictHTML(ok)}</span>${kanjiDetail(kj)}`;
+      session.onKey = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(ok); } };
+      if (ok) setTimeout(() => { if (session) done(ok); }, 1100);
+      else foot.insertAdjacentHTML('beforeend', keys([['Enter', 'continuar']]));
+    };
+    foot.querySelectorAll('.choice').forEach(b => b.onclick = () => choose(+b.dataset.i));
+    session.onKey = e => { const n = +e.key; if (n >= 1 && n <= 4) choose(n - 1); };
+  }
+  function askKanjiTyping(kj, done) {
+    const body = $('#s-body'), foot = $('#s-foot');
+    body.innerHTML = `<span class="tag dir">Kanji · lectura</span><div class="word">${esc(kj.k)}</div><div class="meaning" style="font-size:19px">${esc(kj.es)}</div>
+      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="una lectura on o kun"><span class="verdict" id="verdict"></span><div id="reveal"></div>`;
+    foot.innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
+    const inp = $('#ans'); kanaInput(inp); inp.focus();
+    let checked = false;
+    const check = giveUp => {
+      if (checked) return; checked = true; finalKana(inp);
+      const ok = !giveUp && kanjiReadings(kj).has(Kana.norm(inp.value));
+      inp.classList.add(ok ? 'ok' : 'no'); inp.disabled = true;
+      const vd = $('#verdict'); vd.className = 'verdict ' + (ok ? 'ok' : 'no'); vd.innerHTML = verdictHTML(ok, giveUp ? 'Respuesta' : '');
+      body.querySelector('.meaning').remove();
+      $('#reveal').innerHTML = `<div class="kread">${kj.on.length ? `<span><em>on</em><span class="jp">${kj.on.map(esc).join('、')}</span></span>` : ''}${kj.kun.length ? `<span><em>kun</em><span class="jp">${kj.kun.map(fmtKun).join('、')}</span></span>` : ''}</div>`;
+      done(ok);
+    };
+    session.onKey = e => { if (e.key === 'Enter' && !checked) { e.preventDefault(); check(false); } else if (e.key === 'Tab' && !checked) { e.preventDefault(); check(true); } };
+  }
+  function startKanji() {
+    const pool = kanjiAvailable();
+    if (!pool.length) return toast(Object.keys(S.cards).length ? 'Aprende más palabras con kanji para desbloquear nuevos.' : 'Los kanji se desbloquean con las palabras que aprendes.');
+    session = { items: pool.slice(0, S.settings.newPer), i: 0, errors: {}, known: new Set() };
+    sessionShell('Kanji'); kanjiPresent();
+  }
+  function kanjiPresent() {
+    const s = session; if (!s) return;
+    if (s.i >= s.items.length) return kanjiQuiz();
+    const kj = s.items[s.i];
+    setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
+    const back = () => { if (s.i > 0) { s.i--; s.known.delete(s.items[s.i].k); kanjiPresent(); } };
+    setUndo(s.i > 0 ? back : null);
+    $('#s-body').innerHTML = `<span class="tag dir">Kanji nuevo${kj.lv ? ' · ' + kj.lv : ''} · ${kj.s} trazos</span>${kanjiDetail(kj, true)}`;
+    $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocido <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
+      <div class="tools"><a class="btn small ghost" href="https://jisho.org/search/${encodeURIComponent(kj.k)}%20%23kanji" target="_blank" rel="noopener">Jisho${ic('ext')}</a></div>`;
+    const next = () => { s.i++; kanjiPresent(); };
+    const known = () => { s.known.add(kj.k); next(); };
+    $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back;
+    session.onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } if (e.key.toLowerCase() === 'k') known(); };
+  }
+  function scheduleKanji(k, g) { const now = Date.now(); S.cards['K' + k + ':m'] = FSRS.review(null, g, now); S.cards['K' + k + ':y'] = FSRS.review(null, g, now); }
+  function kanjiQuiz() {
+    const s = session; setUndo(null);
+    s.items.filter(kj => s.known.has(kj.k)).forEach(kj => scheduleKanji(kj.k, 4));
+    const rest = s.items.filter(kj => !s.known.has(kj.k));
+    const finish = () => {
+      rest.forEach(kj => scheduleKanji(kj.k, s.errors[kj.k] ? 2 : 3)); save(); renderStreak();
+      const perfect = rest.filter(kj => !s.errors[kj.k]).length;
+      summary('よくできました', [[s.items.length, 'kanji agregados'], [perfect + ' / ' + rest.length, 'sin errores'], [kanjiAvailable().length, 'disponibles']], [], kanjiAvailable().length ? startKanji : null);
+    };
+    if (!rest.length) return finish();
+    rest.forEach(kj => s.errors[kj.k] = 0);
+    s.easy = shuffle(rest.map(kj => ({ k: kj.k, d: 'r' }))); s.hard = shuffle(rest.map(kj => ({ k: kj.k, d: 't' })));
+    s.total = s.easy.length + s.hard.length; s.done = 0;
+    drill(s, finish, (kj, ok) => { if (!ok) s.errors[kj.k]++; });
+  }
+
   // ---------- Conjugación ----------
   function conjDialog() {
     const set = S.settings, st = S.conjStats;
