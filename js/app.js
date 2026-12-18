@@ -278,6 +278,7 @@
     if (!$('#modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); return; }
     if (!session) { if (e.key === '/' && tab === 'lists' && !typingNow() && $('#flt')) { e.preventDefault(); $('#flt').focus(); } return; }
     if (e.isComposing || e.keyCode === 229) return; // IME japonés: Enter confirma la conversión, no la respuesta
+    if (e.key === 'Escape' && document.activeElement && document.activeElement.id === 'kq') { document.activeElement.blur(); return; }
     if (e.key === 'Escape') { e.preventDefault(); endSession(); return; }
     if ((e.key === 'ArrowLeft' || (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey))) && session.onBack && !typingNow()) { e.preventDefault(); session.onBack(); return; }
     session.onKey && session.onKey(e);
@@ -571,41 +572,60 @@
       .replace(new RegExp(hl, 'g'), `<mark>${hl}</mark>`).replace(/<rt>([^<]*)<mark>([^<]*)<\/mark>/g, '<rt>$1$2');
   }
   const plainJa = furi => furi.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+  // Presentación de un kanji nuevo: ficha centrada; Palabras, Ejemplo y Comparar se abren a voluntad (uno a la vez).
   function kanjiPresentHTML(kj) {
-    const words = kanjiWords(kj.k, 3), sim = ((window.KSIM || {})[kj.k] || []).filter(k => KJ.has(k)), ex = ((window.KEX || {})[kj.k] || [])[0];
-    return `<div class="kpres">
-      <div class="kcard"><span class="tag dir">Kanji nuevo${kj.lv ? ' · ' + kj.lv : ''} · ${kj.s} trazos</span><div class="word">${esc(kj.k)}</div><div class="meaning">${esc(kj.es)}</div>${readHTML(kj)}</div>
-      <div class="kside" id="kside">
-        ${words.length ? `<div class="ksec"><h4>Palabras</h4><div class="kwords">${words.map(v => `<span><b class="jp">${esc(v.w)}</b><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span>${esc(firstMeaning(v.es))}</span>`).join('')}</div></div>` : ''}
-        ${sim.length || ex ? `<div class="ktoggles">${sim.length ? `<button class="btn small" id="tg-cmp">Comparar <kbd>C</kbd></button>` : ''}${ex ? `<button class="btn small" id="tg-ex">Ejemplo <kbd>E</kbd></button>` : ''}</div>` : ''}
-        ${sim.length ? `<div class="ksec hidden" id="sec-cmp"><h4>No confundir con</h4><div class="ksim">${sim.map(k => `<button data-cmp="${k}"><b class="jp">${k}</b>${esc(firstMeaning(KJ.get(k).es))}</button>`).join('')}</div><div id="kcmp"></div></div>` : ''}
-        ${ex ? `<div class="ksec hidden" id="sec-ex"><h4>En una oración</h4><div class="ksent"><div class="ja jp">${rubyHTML(ex[0], kj.k)}</div><div class="tr">${esc(ex[1])}</div>
-          <div class="tools" style="justify-content:flex-start"><button class="btn small ghost" id="exsay" title="Escuchar">${ic('vol')}</button><a class="btn small ghost" href="https://tatoeba.org/es/sentences/show/${ex[2]}" target="_blank" rel="noopener" title="Ver traducciones en Tatoeba">Tatoeba${ic('ext')}</a></div></div></div>` : ''}
-      </div></div>`;
+    return `<span class="tag dir">Kanji nuevo${kj.lv ? ' · ' + kj.lv : ''} · ${kj.s} trazos</span>
+      <div class="word kp-word">${esc(kj.k)}</div><div class="meaning">${esc(kj.es)}</div>${readHTML(kj)}
+      <div class="kpanel" id="kpanel"></div>`;
+  }
+  function kanjiSearch(q, self) {
+    const P = queryParts(q); if (!P.q) return [];
+    const hits = [];
+    for (const x of KJ.values()) {
+      if (x.k === self) continue;
+      let sc = 9;
+      if (x.k === P.q) sc = 0;
+      else if (P.kana && [...x.on, ...x.kun].some(r => loose(r.replace('.', '')) === loose(P.kana))) sc = 1;
+      else if (P.kana && [...x.on, ...x.kun].some(r => loose(r.replace('.', '')).startsWith(loose(P.kana)))) sc = 2;
+      else if (!P.latin || P.low.length > 2) { const m = x.es.toLowerCase(); if (new RegExp('(^|[ ,])' + P.low.replace(/[.*+?^${}()|[\]\\]/g, '')).test(m)) sc = 3; }
+      if (sc < 9) hits.push([sc, x.f || 3000, x]);
+    }
+    return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map(h => h[2]);
   }
   function bindKanjiPresent(kj) {
     const sim = ((window.KSIM || {})[kj.k] || []).filter(k => KJ.has(k)), ex = ((window.KEX || {})[kj.k] || [])[0];
-    let cur = null;
+    const panel = $('#kpanel'); let open = null, cur = null;
+    const chip = k => `<button data-cmp="${k}" class="${k === cur ? 'on' : ''}"><b class="jp">${k}</b>${esc(firstMeaning(KJ.get(k).es))}</button>`;
     const compare = k => {
-      const box = $('#kcmp'); if (!box) return;
-      app.querySelectorAll('[data-cmp]').forEach(b => b.classList.toggle('on', b.dataset.cmp === k && cur !== k));
-      if (cur === k) { cur = null; box.innerHTML = ''; return; }
-      cur = k; const o = KJ.get(k);
+      cur = k; const o = KJ.get(k), box = $('#kcmp');
+      panel.querySelectorAll('[data-cmp]').forEach(b => b.classList.toggle('on', b.dataset.cmp === k));
       const col = x => `<div><div class="kbig jp">${esc(x.k)}</div><div class="km">${esc(firstMeaning(x.es))}</div><div class="kr jp">${esc([...x.on.slice(0, 2), ...x.kun.slice(0, 2).map(r => r.replace('.', ''))].join('・'))}</div></div>`;
       box.innerHTML = `<div class="kcompare">${col(kj)}<span class="vs">vs</span>${col(o)}</div>`;
     };
-    app.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => compare(b.dataset.cmp));
-    const es = $('#exsay'); if (es && ex) es.onclick = () => speak(plainJa(ex[0]));
-    const toggle = (sec, btn, onOpen) => {
-      const el = $(sec), bt = $(btn); if (!el) return;
-      const open = el.classList.toggle('hidden') === false; bt.classList.toggle('on', open);
-      if (open && onOpen) onOpen();
+    const bindChips = () => panel.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => compare(b.dataset.cmp));
+    const views = {
+      words: () => { const ws = kanjiWords(kj.k, 4); return `<div class="kwords big">${ws.length ? ws.map(v => `<span><b class="jp">${esc(v.w)}</b><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span>${esc(firstMeaning(v.es))}</span>`).join('') : '<span>Sin palabras en tu vocabulario.</span>'}</div>`; },
+      ex: () => ex ? `<div class="ksent"><div class="ja jp">${rubyHTML(ex[0], kj.k)}</div><div class="tr">${esc(ex[1])}</div>
+          <div class="tools"><button class="btn small ghost" id="exsay" title="Escuchar">${ic('vol')}</button><a class="btn small ghost" href="https://tatoeba.org/es/sentences/show/${ex[2]}" target="_blank" rel="noopener" title="Ver traducciones en Tatoeba">Tatoeba${ic('ext')}</a></div></div>` : '<div class="muted">Sin oración de ejemplo para este kanji.</div>',
+      cmp: () => `<div class="kcmp-bar"><div class="ksim" id="ksim">${sim.map(chip).join('')}</div><div class="filter"><svg class="i" viewBox="0 0 24 24">${IC.search}</svg><input id="kq" placeholder="Otro kanji: 体, karada o cuerpo" autocomplete="off"></div></div><div id="kcmp">${sim.length ? '' : '<div class="muted" style="margin-top:8px">Busca cualquier kanji para compararlo.</div>'}</div>`
     };
-    const tgCmp = () => toggle('#sec-cmp', '#tg-cmp', () => { if (!cur && sim.length) compare(sim[0]); });
-    const tgEx = () => toggle('#sec-ex', '#tg-ex');
-    if ($('#tg-cmp')) $('#tg-cmp').onclick = tgCmp;
-    if ($('#tg-ex')) $('#tg-ex').onclick = tgEx;
-    return { cmp: tgCmp, ex: tgEx };
+    const show = name => {
+      ['words', 'ex', 'cmp'].forEach(n => { const b = $('#tg-' + n); if (b) b.classList.toggle('on', n === name && open !== name); });
+      if (open === name) { open = null; panel.innerHTML = ''; app.querySelector('.kp-word').classList.remove('shrink'); return; }
+      open = name; panel.innerHTML = views[name](); app.querySelector('.kp-word').classList.add('shrink');
+      if (name === 'ex' && $('#exsay')) $('#exsay').onclick = () => speak(plainJa(ex[0]));
+      if (name === 'cmp') {
+        bindChips(); if (cur && !sim.includes(cur)) cur = null; if (sim.length) compare(cur || sim[0]);
+        const q = $('#kq');
+        q.addEventListener('input', () => {
+          const res = q.value.trim() ? kanjiSearch(q.value, kj.k) : sim.map(k => KJ.get(k));
+          $('#ksim').innerHTML = res.length ? res.map(x => chip(x.k)).join('') : '<span class="muted">Sin resultados</span>'; bindChips();
+        });
+        q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = panel.querySelector('[data-cmp]'); if (f) compare(f.dataset.cmp); } if (e.key === 'Escape') { e.stopPropagation(); q.blur(); } });
+      }
+    };
+    ['words', 'ex', 'cmp'].forEach(n => { const b = $('#tg-' + n); if (b) b.onclick = () => show(n); });
+    return { show };
   }
   function askKanjiChoice(kj, doneCb) {
     const others = [], seen = new Set([firstMeaning(kj.es)]), pool = [...KJ.values()].filter(x => x.es !== x.en);
@@ -661,12 +681,16 @@
     setUndo(s.i > 0 ? back : null);
     $('#s-body').innerHTML = kanjiPresentHTML(kj);
     $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocido <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
-      <div class="tools"><a class="btn small ghost" href="https://jisho.org/search/${encodeURIComponent(kj.k)}%20%23kanji" target="_blank" rel="noopener">Jisho${ic('ext')}</a></div>`;
+      <div class="tools"><button class="btn small ghost" id="tg-words">Palabras <kbd>P</kbd></button><button class="btn small ghost" id="tg-ex">Ejemplo <kbd>E</kbd></button><button class="btn small ghost" id="tg-cmp">Comparar <kbd>C</kbd></button><a class="btn small ghost" href="https://jisho.org/search/${encodeURIComponent(kj.k)}%20%23kanji" target="_blank" rel="noopener">Jisho${ic('ext')}</a></div>`;
     const next = () => { s.i++; kanjiPresent(); };
     const known = () => { s.known.add(kj.k); scheduleKanji(kj.k, 4); save(true); next(); };
     $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back;
     const kp = bindKanjiPresent(kj);
-    session.onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'c') kp.cmp(); if (k === 'e') kp.ex(); };
+    session.onKey = e => {
+      if (typingNow()) return;
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+      const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'p') kp.show('words'); if (k === 'e') kp.show('ex'); if (k === 'c') { e.preventDefault(); kp.show('cmp'); }
+    };
   }
   function scheduleKanji(k, g) { const now = Date.now(); S.cards['K' + k + ':m'] = FSRS.review(null, g, now); S.cards['K' + k + ':y'] = FSRS.review(null, g, now); }
   function kanjiQuiz() {
