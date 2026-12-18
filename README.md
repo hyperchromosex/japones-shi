@@ -47,6 +47,7 @@ js/conj.js        conjugaciones
 js/kana.js        romaji → kana, normalización
 js/links.js       enlaces de la pestaña Descubrir
 data/vocab.js     vocabulario JLPT N5–N4 (1.386 palabras)
+data/kanji_extra.js  kanji parecidos y oraciones de ejemplo por kanji
 data/kanji.js     778 kanji que aparecen en ese vocabulario (KANJIDIC2)
 ```
 
@@ -54,5 +55,7 @@ data/kanji.js     778 kanji que aparecen en ese vocabulario (KANJIDIC2)
 
 - Listas JLPT de Jonathan Waller (tanos.co.uk), CC BY, vía [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT).
 - Kanji, lecturas y significados en español de [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project), © EDRDG, CC BY-SA 4.0.
+- Oraciones de ejemplo de [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR), seleccionadas y con furigana vía [OpenJLPT](https://github.com/evanclan/OpenJLPT) (CC BY-SA 4.0).
+- Kanji parecidos: [niai](https://github.com/mrahhal/niai) (MIT) y KRADFILE (EDRDG, CC BY-SA 4.0), más una lista corta de pares clásicos.
 - Clases gramaticales de [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html), © EDRDG, CC BY-SA 4.0.
 - Significados en español traducidos para este proyecto.
