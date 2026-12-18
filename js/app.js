@@ -713,7 +713,7 @@
   function conjDialog() {
     const set = S.settings, st = S.conjStats;
     const fmt = f => { const x = st[f.id]; return x && x.n ? ` <span class="muted">${Math.round(x.ok / x.n * 100)}%</span>` : ''; };
-    const box = kind => Conj.FORMS.filter(f => f.kind === kind).map(f => `<label title="${esc(f.ex)}"><input type="checkbox" value="${f.id}" ${set.conjForms.includes(f.id) ? 'checked' : ''}> <span>${f.label}${fmt(f)}</span></label>`).join('');
+    const box = kind => Conj.FORMS.filter(f => f.kind === kind).map(f => `<label><input type="checkbox" value="${f.id}" ${set.conjForms.includes(f.id) ? 'checked' : ''}> <span>${f.label}${fmt(f)}</span></label>`).join('');
     openModal(`<h2>Conjugación</h2><div class="lead">Rondas de 20. Las formas con menor precisión aparecen más.</div>
       <div class="sec">Verbos</div><div class="checks">${box('v')}</div>
       <div class="sec">Adjetivos</div><div class="checks">${box('a')}</div>
@@ -754,7 +754,7 @@
     if (!c) return summary('Sin palabras', [], ['No hay palabras disponibles para estas formas.']);
     const base = v.t === 'vs' ? v.w + 'する' : v.w, baseR = v.t === 'vs' ? v.r + 'する' : v.r;
     $('#s-body').innerHTML = `<span class="tag">${typeName(v.t)}</span><div class="word ${sizeCls(base)}">${esc(base)}</div><div class="reading" style="font-size:19px">${base !== baseR ? esc(baseR) + ' · ' : ''}<span class="muted" style="font-family:var(--ui)">${esc(v.es)}</span></div>
-      <span class="tag dir" style="margin-top:4px">${esc(f.label)} · <span class="jp">${esc(f.ex)}</span></span>
+      <span class="tag dir" style="margin-top:4px">${esc(f.label)}</span>
       <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="kana o romaji"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
     $('#s-foot').innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
     const inp = $('#ans'); kanaInput(inp); inp.focus();
