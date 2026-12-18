@@ -317,3 +317,6 @@ body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.l
 .ksent rt { font-size: 10px; color: var(--muted); }
 .ksent mark { background: none; color: var(--accent2); font-weight: 600; }
 .ksent .tr { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.ktoggles { display: flex; gap: 8px; }
+.ktoggles .btn.on { border-color: #b48cff; color: var(--text); background: color-mix(in srgb, #b48cff 12%, var(--panel2)); }
+#sec-cmp:not(.hidden), #sec-ex:not(.hidden) { animation: fadeUp .18s var(--ease); }

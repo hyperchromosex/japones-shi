@@ -577,8 +577,9 @@
       <div class="kcard"><span class="tag dir">Kanji nuevo${kj.lv ? ' · ' + kj.lv : ''} · ${kj.s} trazos</span><div class="word">${esc(kj.k)}</div><div class="meaning">${esc(kj.es)}</div>${readHTML(kj)}</div>
       <div class="kside" id="kside">
         ${words.length ? `<div class="ksec"><h4>Palabras</h4><div class="kwords">${words.map(v => `<span><b class="jp">${esc(v.w)}</b><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span>${esc(firstMeaning(v.es))}</span>`).join('')}</div></div>` : ''}
-        ${sim.length ? `<div class="ksec"><h4>No confundir con <kbd>C</kbd></h4><div class="ksim">${sim.map(k => `<button data-cmp="${k}"><b class="jp">${k}</b>${esc(firstMeaning(KJ.get(k).es))}</button>`).join('')}</div><div id="kcmp"></div></div>` : ''}
-        ${ex ? `<div class="ksec"><h4>En una oración</h4><div class="ksent"><div class="ja jp">${rubyHTML(ex[0], kj.k)}</div><div class="tr">${esc(ex[1])}</div>
+        ${sim.length || ex ? `<div class="ktoggles">${sim.length ? `<button class="btn small" id="tg-cmp">Comparar <kbd>C</kbd></button>` : ''}${ex ? `<button class="btn small" id="tg-ex">Ejemplo <kbd>E</kbd></button>` : ''}</div>` : ''}
+        ${sim.length ? `<div class="ksec hidden" id="sec-cmp"><h4>No confundir con</h4><div class="ksim">${sim.map(k => `<button data-cmp="${k}"><b class="jp">${k}</b>${esc(firstMeaning(KJ.get(k).es))}</button>`).join('')}</div><div id="kcmp"></div></div>` : ''}
+        ${ex ? `<div class="ksec hidden" id="sec-ex"><h4>En una oración</h4><div class="ksent"><div class="ja jp">${rubyHTML(ex[0], kj.k)}</div><div class="tr">${esc(ex[1])}</div>
           <div class="tools" style="justify-content:flex-start"><button class="btn small ghost" id="exsay" title="Escuchar">${ic('vol')}</button><a class="btn small ghost" href="https://tatoeba.org/es/sentences/show/${ex[2]}" target="_blank" rel="noopener" title="Ver traducciones en Tatoeba">Tatoeba${ic('ext')}</a></div></div></div>` : ''}
       </div></div>`;
   }
@@ -595,8 +596,16 @@
     };
     app.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => compare(b.dataset.cmp));
     const es = $('#exsay'); if (es && ex) es.onclick = () => speak(plainJa(ex[0]));
-    let ci = -1;
-    return { cycle: () => { if (!sim.length) return; ci = (ci + 1) % (sim.length + 1); if (ci === sim.length) { if (cur) compare(cur); } else compare(sim[ci]); } };
+    const toggle = (sec, btn, onOpen) => {
+      const el = $(sec), bt = $(btn); if (!el) return;
+      const open = el.classList.toggle('hidden') === false; bt.classList.toggle('on', open);
+      if (open && onOpen) onOpen();
+    };
+    const tgCmp = () => toggle('#sec-cmp', '#tg-cmp', () => { if (!cur && sim.length) compare(sim[0]); });
+    const tgEx = () => toggle('#sec-ex', '#tg-ex');
+    if ($('#tg-cmp')) $('#tg-cmp').onclick = tgCmp;
+    if ($('#tg-ex')) $('#tg-ex').onclick = tgEx;
+    return { cmp: tgCmp, ex: tgEx };
   }
   function askKanjiChoice(kj, doneCb) {
     const others = [], seen = new Set([firstMeaning(kj.es)]), pool = [...KJ.values()].filter(x => x.es !== x.en);
@@ -657,7 +666,7 @@
     const known = () => { s.known.add(kj.k); scheduleKanji(kj.k, 4); save(true); next(); };
     $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back;
     const kp = bindKanjiPresent(kj);
-    session.onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'c') kp.cycle(); };
+    session.onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'c') kp.cmp(); if (k === 'e') kp.ex(); };
   }
   function scheduleKanji(k, g) { const now = Date.now(); S.cards['K' + k + ':m'] = FSRS.review(null, g, now); S.cards['K' + k + ':y'] = FSRS.review(null, g, now); }
   function kanjiQuiz() {
