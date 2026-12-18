@@ -42,9 +42,29 @@
     } catch (e) { console.warn(e); }
     return structuredClone(DEFAULTS);
   }
-  let saveT = null;
-  function save(now) { clearTimeout(saveT); const f = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('No se pudo guardar: ' + e.message); } }; if (now) f(); else saveT = setTimeout(f, 250); }
-  window.addEventListener('beforeunload', () => save(true));
+  // Guardado: localStorage (inmediato) + copia espejo en IndexedDB. Si una de las dos se pierde, se recupera de la otra.
+  let saveT = null, lastSaved = 0, idbT = null;
+  function save(now) {
+    clearTimeout(saveT);
+    const f = () => {
+      S.savedAt = Date.now();
+      const json = JSON.stringify(S);
+      try { localStorage.setItem(KEY, json); lastSaved = S.savedAt; } catch (e) { toast('No se pudo guardar: ' + e.message); }
+      clearTimeout(idbT); idbT = setTimeout(() => idbPut(json), 400);
+    };
+    if (now) f(); else saveT = setTimeout(f, 120);
+  }
+  const flush = () => { if (saveT) save(true); if (idbT) { clearTimeout(idbT); idbT = null; idbPut(JSON.stringify(S)); } };
+  window.addEventListener('beforeunload', flush);
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  function idbOpen() {
+    return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('sin IndexedDB')); const r = indexedDB.open('japones-shi', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  }
+  function idbPut(json) { idbOpen().then(db => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(json, 'state'); tx.oncomplete = () => db.close(); }).catch(() => {}); }
+  function idbGet() { return idbOpen().then(db => new Promise(res => { const r = db.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => { res(r.result || null); db.close(); }; r.onerror = () => { res(null); db.close(); }; })).catch(() => null); }
+  let persisted = null;
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => persisted = p).catch(() => {});
   FSRS.setRetention(S.settings.retention);
 
   // ---------- Vocabulario ----------
@@ -409,7 +429,7 @@
     const pool = newPool(S.settings.src);
     if (!pool.length) return toast('No quedan palabras nuevas en esta fuente.');
     const items = pool.slice(0, S.settings.newPer);
-    session = { items, i: 0, queue: [], errors: {}, known: new Set() };
+    session = { items, i: 0, queue: [], errors: {}, known: new Set(), saved: new Set() };
     sessionShell('Aprender'); presentNext();
   }
   function presentNext() {
@@ -417,14 +437,14 @@
     if (s.i >= s.items.length) return startQuiz();
     const v = s.items[s.i];
     setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
-    const back = () => { if (s.i > 0) { s.i--; s.known.delete(s.items[s.i].id); presentNext(); } };
+    const back = () => { if (s.i > 0) { s.i--; const pv = s.items[s.i]; if (s.known.delete(pv.id)) { delete S.cards[pv.id + ':r']; delete S.cards[pv.id + ':p']; save(true); } presentNext(); } };
     setUndo(s.i > 0 ? back : null);
     $('#s-body').innerHTML = `<span class="tag dir">Nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}${kanjiChips(v)}`;
     $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocida <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
       <div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
     say(v);
     const next = () => { s.i++; presentNext(); };
-    const known = () => { s.known.add(v.id); next(); };
+    const known = () => { s.known.add(v.id); schedule(v, 4); save(true); next(); };
     $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back; $('#audio').onclick = () => say(v); const openList = bindListButton(v);
     session.onKey = e => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
@@ -434,7 +454,6 @@
   // Fácil: cada palabra en opción múltiple en ambas direcciones. Difícil: escribir cada palabra.
   function startQuiz() {
     const s = session; setUndo(null);
-    s.items.filter(v => s.known.has(v.id)).forEach(v => schedule(v, 4));
     const rest = s.items.filter(v => !s.known.has(v.id));
     if (!rest.length) return finishLearn();
     rest.forEach(v => s.errors[v.id] = 0);
@@ -442,10 +461,11 @@
     s.easy = shuffle(ids.map(id => ({ id, d: 'r' }))).concat(shuffle(ids.map(id => ({ id, d: 'p' }))));
     s.hard = shuffle(ids.map(id => ({ id, d: 't' })));
     s.total = s.easy.length + s.hard.length; s.done = 0;
-    drill(s, () => finishLearn(), (v, ok) => { if (!ok) s.errors[v.id]++; });
+    drill(s, () => finishLearn(), (v, ok) => { if (!ok) s.errors[v.id]++; },
+      v => { schedule(v, s.errors[v.id] ? 2 : 3); s.saved.add(v.id); save(true); });
   }
   // Motor común: recorre s.easy y luego s.hard; los errores vuelven a salir más adelante en la misma fase.
-  function drill(s, onEnd, onAnswer) {
+  function drill(s, onEnd, onAnswer, onPass) {
     const next = () => {
       if (session !== s) return;
       const q = s.easy.length ? s.easy : s.hard;
@@ -454,7 +474,7 @@
       const it = q.shift(), v = it.k ? KJ.get(it.k) : BY.get(it.id); if (!v) { s.done++; return next(); }
       const after = ok => {
         countAnswer(); onAnswer && onAnswer(v, ok);
-        if (ok) s.done++; else q.splice(Math.min(q.length, 3), 0, it);
+        if (ok) { s.done++; if (it.d === 't' && onPass) onPass(v); } else q.splice(Math.min(q.length, 3), 0, it);
       };
       if (it.k) { if (it.d === 't') { setPhase('hard'); askKanjiTyping(v, ok => { after(ok); continueBtn(next); }); } else { setPhase('easy'); askKanjiChoice(v, ok => { after(ok); next(); }); } }
       else if (it.d === 't') { setPhase('hard'); askTyping(v, ok => { after(ok); continueWithTools(v, next); }); }
@@ -465,8 +485,8 @@
   function schedule(v, g) { const now = Date.now(); S.cards[v.id + ':r'] = FSRS.review(null, g, now); S.cards[v.id + ':p'] = FSRS.review(null, g, now); }
   function finishLearn() {
     const s = session;
-    s.items.filter(v => !s.known.has(v.id)).forEach(v => schedule(v, s.errors[v.id] ? 2 : 3));
-    save(); renderStreak();
+    s.items.filter(v => !s.known.has(v.id) && !s.saved.has(v.id)).forEach(v => schedule(v, s.errors[v.id] ? 2 : 3));
+    save(true); renderStreak();
     const studied = s.items.length - s.known.size, perfect = s.items.filter(v => !s.known.has(v.id) && !s.errors[v.id]).length;
     summary('よくできました', [[s.items.length, 'agregadas a Repasar'], [perfect + ' / ' + studied, 'sin errores'], [s.known.size, 'conocidas']], [],
       newPool(S.settings.src).length ? startLearn : null);
@@ -586,7 +606,7 @@
   function startKanji() {
     const pool = kanjiAvailable();
     if (!pool.length) return toast(Object.keys(S.cards).length ? 'Aprende más palabras con kanji para desbloquear nuevos.' : 'Los kanji se desbloquean con las palabras que aprendes.');
-    session = { items: pool.slice(0, S.settings.newPer), i: 0, errors: {}, known: new Set() };
+    session = { items: pool.slice(0, S.settings.newPer), i: 0, errors: {}, known: new Set(), saved: new Set() };
     sessionShell('Kanji'); kanjiPresent();
   }
   function kanjiPresent() {
@@ -594,23 +614,22 @@
     if (s.i >= s.items.length) return kanjiQuiz();
     const kj = s.items[s.i];
     setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
-    const back = () => { if (s.i > 0) { s.i--; s.known.delete(s.items[s.i].k); kanjiPresent(); } };
+    const back = () => { if (s.i > 0) { s.i--; const pk = s.items[s.i].k; if (s.known.delete(pk)) { delete S.cards['K' + pk + ':m']; delete S.cards['K' + pk + ':y']; save(true); } kanjiPresent(); } };
     setUndo(s.i > 0 ? back : null);
     $('#s-body').innerHTML = `<span class="tag dir">Kanji nuevo${kj.lv ? ' · ' + kj.lv : ''} · ${kj.s} trazos</span>${kanjiDetail(kj, true)}`;
     $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocido <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
       <div class="tools"><a class="btn small ghost" href="https://jisho.org/search/${encodeURIComponent(kj.k)}%20%23kanji" target="_blank" rel="noopener">Jisho${ic('ext')}</a></div>`;
     const next = () => { s.i++; kanjiPresent(); };
-    const known = () => { s.known.add(kj.k); next(); };
+    const known = () => { s.known.add(kj.k); scheduleKanji(kj.k, 4); save(true); next(); };
     $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back;
     session.onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } if (e.key.toLowerCase() === 'k') known(); };
   }
   function scheduleKanji(k, g) { const now = Date.now(); S.cards['K' + k + ':m'] = FSRS.review(null, g, now); S.cards['K' + k + ':y'] = FSRS.review(null, g, now); }
   function kanjiQuiz() {
     const s = session; setUndo(null);
-    s.items.filter(kj => s.known.has(kj.k)).forEach(kj => scheduleKanji(kj.k, 4));
     const rest = s.items.filter(kj => !s.known.has(kj.k));
     const finish = () => {
-      rest.forEach(kj => scheduleKanji(kj.k, s.errors[kj.k] ? 2 : 3)); save(); renderStreak();
+      rest.filter(kj => !s.saved.has(kj.k)).forEach(kj => scheduleKanji(kj.k, s.errors[kj.k] ? 2 : 3)); save(true); renderStreak();
       const perfect = rest.filter(kj => !s.errors[kj.k]).length;
       summary('よくできました', [[s.items.length, 'kanji agregados'], [perfect + ' / ' + rest.length, 'sin errores'], [kanjiAvailable().length, 'disponibles']], [], kanjiAvailable().length ? startKanji : null);
     };
@@ -618,7 +637,8 @@
     rest.forEach(kj => s.errors[kj.k] = 0);
     s.easy = shuffle(rest.map(kj => ({ k: kj.k, d: 'r' }))); s.hard = shuffle(rest.map(kj => ({ k: kj.k, d: 't' })));
     s.total = s.easy.length + s.hard.length; s.done = 0;
-    drill(s, finish, (kj, ok) => { if (!ok) s.errors[kj.k]++; });
+    drill(s, finish, (kj, ok) => { if (!ok) s.errors[kj.k]++; },
+      kj => { scheduleKanji(kj.k, s.errors[kj.k] ? 2 : 3); s.saved.add(kj.k); save(true); });
   }
 
   // ---------- Conjugación ----------
@@ -899,6 +919,7 @@
       <div class="field">Audio automático<input type="checkbox" id="au" ${s.autoAudio ? 'checked' : ''}></div>
       <div class="field">Tema<select id="th"><option value="dark">Oscuro</option><option value="light">Claro</option></select></div>
       <div class="sec">Datos</div>
+      <div class="field">Guardado automático<span class="muted" style="font-size:13px">${lastSaved ? 'Último: ' + new Date(lastSaved).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : 'Activo'} · ${persisted ? 'almacenamiento protegido' : 'almacenamiento estándar'}</span></div>
       <div class="field">Copia de seguridad<span><button class="btn small" id="ex">${ic('save')}Exportar</button> <button class="btn small" id="im">Importar</button></span></div>
       <div class="field">Restablecer progreso<button class="btn small danger" id="rs">Restablecer</button></div>
       <div class="modal-actions"><button class="btn primary" id="ok">Guardar</button></div>`, box => {
@@ -939,5 +960,14 @@
   function applyTheme() { document.body.classList.toggle('light', S.settings.theme === 'light'); }
 
   applyTheme(); touchStreak(); renderStreak(); render();
+  // Si localStorage se perdió o quedó más viejo que la copia en IndexedDB, se recupera.
+  idbGet().then(json => {
+    if (!json) { if (Object.keys(S.cards).length) idbPut(JSON.stringify(S)); return; }
+    let d; try { d = JSON.parse(json); } catch (e) { return; }
+    if (d && d.v && (d.savedAt || 0) > (S.savedAt || 0) && Object.keys(d.cards || {}).length >= Object.keys(S.cards).length) {
+      S = Object.assign(structuredClone(DEFAULTS), d); S.settings = Object.assign({}, DEFAULTS.settings, d.settings);
+      rebuildVocab(); save(true); applyTheme(); renderStreak(); if (!session) render(); toast('Progreso recuperado de la copia interna');
+    } else if ((S.savedAt || 0) > ((d && d.savedAt) || 0)) idbPut(JSON.stringify(S));
+  });
   window.__jshi = { get state() { return S; }, save };
 })();
