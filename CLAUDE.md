@@ -16,5 +16,8 @@ App personal de Damy para practicar japonés. Él pide cambios en el chat; los c
 ## Verificación de contenido
 Todo lo que la app enseña debe estar respaldado por datos verificados: lecturas y clases gramaticales contra JMdict, kanji contra KANJIDIC2. Las correcciones manuales viven en `tools/build.py` (FIX_W, T_FIX, NO_CONJ, NO_SURU). Las conjugaciones se prueban con `node tools/verify_conj.js` (tabla de referencia de libro de texto); correrlo después de tocar `js/conj.js` o los datos.
 
+## Publicar
+Antes de cada commit que cambie la app, correr `sh tools/bump.sh`: actualiza `version.json` y los `?v=` de `index.html`. Así el navegador no usa archivos viejos y la app muestra el aviso «Nueva versión disponible».
+
 ## Probar
 Playwright + Chrome con viewport 1366×657 abriendo `file://.../index.html`; revisar que no haya errores de consola y tomar capturas de cada modo.

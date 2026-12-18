@@ -320,3 +320,6 @@ body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.l
 .ktoggles { display: flex; gap: 8px; }
 .ktoggles .btn.on { border-color: #b48cff; color: var(--text); background: color-mix(in srgb, #b48cff 12%, var(--panel2)); }
 #sec-cmp:not(.hidden), #sec-ex:not(.hidden) { animation: fadeUp .18s var(--ease); }
+.update { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; align-items: center; gap: 12px; background: var(--panel3); border: 1px solid var(--line2); color: var(--text); border-radius: 12px; padding: 9px 10px 9px 14px; font-size: 13.5px; box-shadow: var(--shadow); animation: fadeUp .25s var(--ease); }
+.update span { background: var(--accent); color: #fff; border-radius: 8px; padding: 4px 10px; font-weight: 600; }
+.update:hover span { filter: brightness(1.08); }

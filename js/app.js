@@ -1003,6 +1003,19 @@
   }
   function applyTheme() { document.body.classList.toggle('light', S.settings.theme === 'light'); }
 
+  // Avisa cuando hay una versión nueva publicada (GitHub Pages guarda en caché hasta 10 min).
+  function checkUpdate() {
+    if (location.protocol === 'file:' || !window.fetch) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !d.v || d.v === window.APP_VERSION || $('#update')) return;
+      const b = document.createElement('button'); b.id = 'update'; b.className = 'update';
+      b.innerHTML = `Nueva versión disponible <span>Actualizar</span>`;
+      b.onclick = () => { save(true); location.reload(); };
+      document.body.appendChild(b);
+    }).catch(() => {});
+  }
+  checkUpdate(); setInterval(checkUpdate, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
   applyTheme(); touchStreak(); renderStreak(); render();
   // Si localStorage se perdió o quedó más viejo que la copia en IndexedDB, se recupera.
   idbGet().then(json => {
