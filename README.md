@@ -25,6 +25,7 @@ powershell -ExecutionPolicy Bypass -File .\crear-acceso-directo.ps1
 - **Repasar**: repetición espaciada con FSRS-5, el algoritmo que usa Anki hoy. Cada palabra tiene dos tarjetas: reconocer (japonés → significado) y producir (significado → japonés, escribiendo en romaji, que se convierte en kana mientras escribes).
 - **Aprender nuevas**: lotes de 5 a 15 palabras (N5, N4 o tus listas). Primero se presentan y luego cada una pasa por tres pruebas: elegir el significado, elegir la palabra y escribirla. Después entran a tus repasos.
 - **Kanji**: se desbloquean con las palabras que ya aprendiste (primero los que aparecen en más de tus palabras). Cada kanji trae significado en español, lecturas on/kun y palabras de ejemplo. Fácil: elegir el significado; difícil: escribir una lectura. Entran al mismo repaso diario.
+- **Gramática**: 6 unidades (partículas, estructura de la oración, adjetivos い, adjetivos な, conexión de oraciones y preguntas) con 48 puntos. Cada punto trae explicación en español, forma y ejemplos con furigana; se practica completando oraciones (fácil: elegir, difícil: escribir) y entra al repaso diario.
 - **Práctica libre**: una o varias listas combinadas, sin tocar el calendario de repasos. Hay listas automáticas: *Difíciles* (falladas 3 veces o más), *Fallos de esta semana*, *Aprendidas hoy* y *Todas las aprendidas*.
 - **Conjugación**: ます, ません, ました, て, た, ない, なかった, たい, ましょう, potencial, volitivo y formas de adjetivos い/な. Pregunta más las formas en las que fallas más.
 - **Kana rápido**: 60 segundos leyendo palabras en hiragana, katakana o mixto.
@@ -47,6 +48,7 @@ js/conj.js        conjugaciones
 js/kana.js        romaji → kana, normalización
 js/links.js       enlaces de la pestaña Descubrir
 data/vocab.js     vocabulario JLPT N5–N4 (1.386 palabras)
+data/grammar.js   48 puntos de gramática con ejemplos (tools/build_grammar.py)
 data/kanji_extra.js  kanji parecidos y oraciones de ejemplo por kanji
 data/kanji.js     778 kanji que aparecen en ese vocabulario (KANJIDIC2)
 ```
@@ -55,6 +57,7 @@ data/kanji.js     778 kanji que aparecen en ese vocabulario (KANJIDIC2)
 
 - Listas JLPT de Jonathan Waller (tanos.co.uk), CC BY, vía [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT).
 - Kanji, lecturas y significados en español de [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project), © EDRDG, CC BY-SA 4.0.
+- Gramática: explicaciones traducidas al español de [OpenJLPT](https://github.com/evanclan/OpenJLPT) (explicaciones originales revisadas, CC BY-SA 4.0); ejemplos de OpenJLPT y Tatoeba.
 - Oraciones de ejemplo de [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR), seleccionadas y con furigana vía [OpenJLPT](https://github.com/evanclan/OpenJLPT) (CC BY-SA 4.0).
 - Kanji parecidos: [niai](https://github.com/mrahhal/niai) (MIT) y KRADFILE (EDRDG, CC BY-SA 4.0), más una lista corta de pares clásicos.
 - Clases gramaticales de [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html), © EDRDG, CC BY-SA 4.0.

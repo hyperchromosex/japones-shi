@@ -116,7 +116,7 @@
   let toastT;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.animation = 'none'; t.offsetHeight; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2600); }
   function openModal(html, onMount) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); onMount && onMount($('#modal-box')); }
-  function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
+  function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; $('#modal-box').classList.remove('wide'); }
   $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
   // Ventanas propias en lugar de prompt()/confirm() del navegador
   function askText({ title, lead = '', value = '', placeholder = '', ok = 'Guardar' }, cb) {
@@ -191,6 +191,7 @@
     const n5 = window.VOCAB.filter(v => v.lv === 'N5'), n4 = window.VOCAB.filter(v => v.lv === 'N4');
     const srcOpts = [['N5', 'JLPT N5'], ['N4', 'JLPT N4'], ['ALL', 'N5 + N4']].concat(S.lists.map(l => ['L' + l.id, l.name]));
     const needBackup = Object.keys(S.cards).length > 20 && Date.now() - S.lastBackup > 7 * FSRS.DAY;
+    const gTotal = (window.GRAMMAR || []).length, gDone = (window.GRAMMAR || []).filter(p => gLearned(p.id)).length;
     const w = wordOfDay(), kAvail = kanjiAvailable().length, kDone = [...KJ.keys()].filter(kLearned).length;
     const mode = (a, k, t, d, extra = '', cls = '') => `<div role="button" tabindex="0" class="mode m-${a} ${cls}" data-a="${a}"><span class="k">${k}</span><span class="t">${t}</span><span class="d">${d}</span>${extra}<span class="go">${ic('right')}</span></div>`;
     app.innerHTML = `<div class="wrap">
@@ -222,6 +223,7 @@
             <div role="button" tabindex="0" class="mode m-learn" data-a="learn"><span class="k">新</span><span class="t">Aprender</span><span class="d">${Math.min(set.newPer, pool.length)} nuevas · ${pool.length} restantes</span>
               <select id="src" title="Fuente">${srcOpts.map(([v, n]) => `<option value="${v}" ${v === src ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
             ${mode('kanji', '漢字', 'Kanji', kAvail ? `${Math.min(set.newPer, kAvail)} nuevos · ${kAvail} disponibles` : 'Se desbloquean con tus palabras', kAvail ? `<span class="n">${kAvail}</span>` : '', kAvail ? '' : 'dim')}
+            ${mode('gram', '文法', 'Gramática', `${gDone} / ${gTotal} puntos · 6 unidades`)}
             ${mode('free', '自由', 'Práctica libre', 'Por listas', hard ? `<span class="n chip">${hard} difíciles</span>` : '')}
             ${mode('conj', '活用', 'Conjugación', 'Verbos y adjetivos')}
             ${mode('kana', 'かな', 'Kana rápido', `Sprint de 60 s · récord ${S.kanaBest[set.kanaMode] || 0}`)}
@@ -242,6 +244,7 @@
       if (a === 'review') { if (dueKeys().length) startReview(); else toast('No hay repasos pendientes.'); }
       if (a === 'learn') startLearn();
       if (a === 'kanji') startKanji();
+      if (a === 'gram') grammarDialog();
       if (a === 'free') freeDialog();
       if (a === 'conj') conjDialog();
       if (a === 'kana') kanaDialog();
@@ -393,7 +396,7 @@
   // La calificación es automática: acierto = Bien, error = Otra vez (vuelve a salir en esta sesión).
   function startReview() {
     const ks = shuffle(dueKeys());
-    const r = ks.filter(k => /:[rm]$/.test(k)), p = ks.filter(k => /:[py]$/.test(k));
+    const r = ks.filter(k => /:[rm]$/.test(k)), p = ks.filter(k => /:[pyt]$/.test(k));
     session = { queue: r.concat(p), done: 0, total: ks.length, again: 0, start: Date.now(), history: [] };
     sessionShell('Repaso'); nextReview();
   }
@@ -403,7 +406,7 @@
     setProgress(s.done, s.total, s.done + ' / ' + s.total + (extra > 0 ? '  +' + extra : ''));
     setUndo(s.history.length ? undoReview : null);
     if (!s.queue.length) { setPhase(null); renderStreak(); return summary('お疲れ様', [[s.done, 'repasos'], [s.again, 'repetidas'], [Math.max(1, Math.round((Date.now() - s.start) / 60000)) + ' min', 'tiempo']], []); }
-    const key = s.queue[0], isK = key[0] === 'K', dir = key.slice(-1), v = isK ? KJ.get(key.slice(1, -2)) : BY.get(+key.split(':')[0]);
+    const key = s.queue[0], isK = key[0] === 'K', isG = key[0] === 'G', dir = key.slice(-1), v = isK ? KJ.get(key.slice(1, -2)) : isG ? GR.get(key.slice(1, -2)) : BY.get(+key.split(':')[0]);
     if (!v) { s.queue.shift(); delete S.cards[key]; return nextReview(); }
     const card = S.cards[key];
     const grade = g => {
@@ -412,9 +415,11 @@
       s.queue.shift();
       if (g === 1) { s.again++; s.queue.splice(Math.min(s.queue.length, 4), 0, key); }
       else s.done++;
-      if (g === 1 && !isK && S.cards[key].lapses === 3) toast(v.w + ' se agregó a Difíciles');
+      if (g === 1 && !isK && !isG && S.cards[key].lapses === 3) toast(v.w + ' se agregó a Difíciles');
     };
-    if (dir === 'm') { setPhase('easy'); askKanjiChoice(v, ok => { grade(ok ? 3 : 1); nextReview(); }); }
+    if (isG && dir === 'm') { setPhase('easy'); askGramChoice(v, null, ok => { grade(ok ? 3 : 1); nextReview(); }); }
+    else if (isG) { setPhase('hard'); askGramTyping(v, null, ok => { grade(ok ? 3 : 1); setUndo(undoReview); continueBtn(nextReview); }); }
+    else if (dir === 'm') { setPhase('easy'); askKanjiChoice(v, ok => { grade(ok ? 3 : 1); nextReview(); }); }
     else if (dir === 'y') { setPhase('hard'); askKanjiTyping(v, ok => { grade(ok ? 3 : 1); setUndo(undoReview); continueBtn(nextReview); }); }
     else if (dir === 'r') { setPhase('easy'); askChoice(v, 'r', ok => { grade(ok ? 3 : 1); nextReview(); }); }
     else { setPhase('hard'); askTyping(v, ok => { grade(ok ? 3 : 1); setUndo(undoReview); continueWithTools(v, nextReview); }); }
@@ -472,12 +477,13 @@
       const q = s.easy.length ? s.easy : s.hard;
       setProgress(s.done, s.total, s.done + ' / ' + s.total);
       if (!q.length) { setPhase(null); return onEnd(); }
-      const it = q.shift(), v = it.k ? KJ.get(it.k) : BY.get(it.id); if (!v) { s.done++; return next(); }
+      const it = q.shift(), v = it.k ? KJ.get(it.k) : it.g ? GR.get(it.g) : BY.get(it.id); if (!v) { s.done++; return next(); }
       const after = ok => {
         countAnswer(); onAnswer && onAnswer(v, ok);
         if (ok) { s.done++; if (it.d === 't' && onPass) onPass(v); } else q.splice(Math.min(q.length, 3), 0, it);
       };
-      if (it.k) { if (it.d === 't') { setPhase('hard'); askKanjiTyping(v, ok => { after(ok); continueBtn(next); }); } else { setPhase('easy'); askKanjiChoice(v, ok => { after(ok); next(); }); } }
+      if (it.g) { if (it.d === 't') { setPhase('hard'); askGramTyping(v, it.e, ok => { after(ok); continueBtn(next); }); } else { setPhase('easy'); askGramChoice(v, it.e, ok => { after(ok); next(); }); } }
+      else if (it.k) { if (it.d === 't') { setPhase('hard'); askKanjiTyping(v, ok => { after(ok); continueBtn(next); }); } else { setPhase('easy'); askKanjiChoice(v, ok => { after(ok); next(); }); } }
       else if (it.d === 't') { setPhase('hard'); askTyping(v, ok => { after(ok); continueWithTools(v, next); }); }
       else { setPhase('easy'); askChoice(v, it.d, ok => { after(ok); next(); }); }
     };
@@ -707,6 +713,123 @@
     s.total = s.easy.length + s.hard.length; s.done = 0;
     drill(s, finish, (kj, ok) => { if (!ok) s.errors[kj.k]++; },
       kj => { scheduleKanji(kj.k, s.errors[kj.k] ? 2 : 3); s.saved.add(kj.k); save(true); });
+  }
+
+  // ---------- Gramática: lecciones (partículas, estructura, adjetivos, conexión, preguntas) ----------
+  // Explicaciones traducidas de OpenJLPT; ejemplos de OpenJLPT y Tatoeba. Tarjetas: G<id>:m (elegir) y G<id>:t (escribir).
+  const GR = new Map((window.GRAMMAR || []).map(p => [p.id, p]));
+  const gLearned = id => !!S.cards['G' + id + ':m'];
+  const furiHTML = f => esc(f).replace(/\{([^|}]+)\|([^}]+)\}/g, (m, k, r) => `<ruby>${k}<rt>${r}</rt></ruby>`);
+  function clozeHTML(e, filled) {
+    const b = e.b, ans = b.ar !== b.a ? `<ruby>${esc(b.a)}<rt>${esc(b.ar)}</rt></ruby>` : esc(b.a);
+    return furiHTML(b.f.replace('＿＿', '\u0001')).replace('\u0001', filled ? `<mark>${ans}</mark>` : '<span class="gblank"></span>');
+  }
+  const plainSentence = f => f.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+  function unitPoints(u) { return (window.GRAMMAR || []).filter(p => p.u === u); }
+  function grammarDialog() {
+    const units = window.GUNITS || [];
+    openModal(`<h2>Gramática</h2><div class="lead">Cada lección presenta hasta 3 puntos nuevos de la unidad y luego los practicas: fácil (elegir) y difícil (escribir).</div>
+      <div class="gunits">${units.map(([u, name], i) => { const ps = unitPoints(u), done = ps.filter(p => gLearned(p.id)).length;
+        return `<button data-u="${u}" class="${done === ps.length ? 'full' : ''}"><span class="gi">${i + 1}</span><span class="gn">${esc(name)}<small>${ps.slice(0, 6).map(p => esc(p.p.replace(/^〜/, ''))).join(' · ')}${ps.length > 6 ? ' …' : ''}</small></span><span class="gc">${done} / ${ps.length}</span></button>`; }).join('')}</div>
+      <div class="modal-actions"><button class="btn ghost" id="cx">Cerrar</button></div>`, box => {
+      box.querySelector('#cx').onclick = closeModal;
+      box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { closeModal(); startGrammar(b.dataset.u); });
+    });
+    $('#modal-box').classList.add('wide');
+  }
+  function startGrammar(u) {
+    const pending = unitPoints(u).filter(p => !gLearned(p.id));
+    const items = pending.length ? pending.slice(0, 3) : unitPoints(u).slice(0, 3);
+    const relearn = !pending.length;
+    session = { items, i: 0, errors: {}, known: new Set(), saved: new Set(), unit: u, relearn };
+    sessionShell('Gramática'); gramPresent();
+  }
+  function gramPresent() {
+    const s = session; if (!s) return;
+    if (s.i >= s.items.length) return gramQuiz();
+    const p = s.items[s.i], uname = ((window.GUNITS || []).find(x => x[0] === p.u) || [])[1] || '';
+    setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
+    const back = () => { if (s.i > 0) { s.i--; const pp = s.items[s.i]; if (s.known.delete(pp.id) && !s.relearn) { delete S.cards['G' + pp.id + ':m']; delete S.cards['G' + pp.id + ':t']; save(true); } gramPresent(); } };
+    setUndo(s.i > 0 ? back : null);
+    $('#s-body').innerHTML = `<div class="gpres">
+      <span class="tag dir">${esc(uname)}${s.relearn ? ' · repaso' : ' · nuevo'}</span>
+      <div class="gpat jp">${esc(p.p)}</div><div class="gname">${esc(p.n)}</div>
+      <div class="gexpl">${esc(p.x)}</div><div class="gform"><em>Forma</em><span class="jp">${esc(p.fm)}</span></div>
+      <div class="gexs">${p.ex.slice(0, 3).map((e, i) => `<div class="gex"><button class="icon" data-say="${i}" title="Escuchar">${ic('vol')}</button><div><div class="ja jp">${clozeHTML(e, true)}</div><div class="tr">${esc(e.en)}</div></div></div>`).join('')}</div></div>`;
+    $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Ya lo sé <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>`;
+    app.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(plainSentence(p.ex[+b.dataset.say].f)));
+    const next = () => { s.i++; gramPresent(); };
+    const known = () => { s.known.add(p.id); if (!s.relearn) { scheduleGram(p.id, 4); save(true); } next(); };
+    $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back;
+    session.onKey = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); } const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'a') speak(plainSentence(p.ex[0].f)); };
+  }
+  function scheduleGram(id, g) { const now = Date.now(); S.cards['G' + id + ':m'] = FSRS.review(null, g, now); S.cards['G' + id + ':t'] = FSRS.review(null, g, now); }
+  function gramQuiz() {
+    const s = session; setUndo(null);
+    const rest = s.items.filter(p => !s.known.has(p.id));
+    const finish = () => {
+      if (!s.relearn) rest.filter(p => !s.saved.has(p.id)).forEach(p => scheduleGram(p.id, s.errors[p.id] ? 2 : 3));
+      save(true); renderStreak();
+      const perfect = rest.filter(p => !s.errors[p.id]).length, left = unitPoints(s.unit).filter(p => !gLearned(p.id)).length;
+      summary('よくできました', [[s.items.length, s.relearn ? 'puntos repasados' : 'puntos agregados'], [perfect + ' / ' + rest.length, 'sin errores'], [left, 'quedan en la unidad']], [], left ? () => startGrammar(s.unit) : null);
+    };
+    if (!rest.length) return finish();
+    rest.forEach(p => s.errors[p.id] = 0);
+    s.easy = shuffle(rest.flatMap(p => p.ex.map((e, i) => ({ g: p.id, e: i, d: 'r' }))));
+    s.hard = shuffle(rest.map(p => ({ g: p.id, e: Math.random() * p.ex.length | 0, d: 't' })));
+    s.total = s.easy.length + s.hard.length; s.done = 0;
+    drill(s, finish, (p, ok) => { if (!ok) s.errors[p.id]++; },
+      p => { if (!s.relearn) { scheduleGram(p.id, s.errors[p.id] ? 2 : 3); save(true); } s.saved.add(p.id); });
+  }
+  function gramAfter(p, e, ok) {
+    $('#s-body').insertAdjacentHTML('beforeend', `<div class="gafter"><div class="ja jp">${clozeHTML(e, true)}</div><div class="gnote"><b class="jp">${esc(p.p)}</b> ${esc(p.n)}</div></div>`);
+  }
+  function askGramChoice(p, ei, doneCb) {
+    const e = p.ex[ei == null ? Math.random() * p.ex.length | 0 : ei], ans = e.b.a;
+    const pool = p.dis.filter(d => d !== ans && !(GR.get(p.id).ex.some(x => x.b.a === d)));
+    const opts = shuffle([ans].concat(shuffle(pool).slice(0, 3)));
+    const body = $('#s-body'), foot = $('#s-foot');
+    body.innerHTML = `<span class="tag dir">Completa · ${esc(p.n)}</span><div class="gq jp">${clozeHTML(e, false)}</div><div class="tr">${esc(e.en)}</div>`;
+    foot.innerHTML = `<div class="choices">${opts.map((o, i) => `<button class="choice jp" data-i="${i}"><span class="num">${i + 1}</span>${esc(o)}</button>`).join('')}</div>`;
+    let answered = false, fired = false;
+    const done = ok => { if (!fired) { fired = true; doneCb(ok); } };
+    const choose = i => {
+      if (answered) return; answered = true;
+      const ok = opts[i] === ans, box = foot.querySelector('.choices'), btns = box.querySelectorAll('.choice');
+      box.classList.add('done'); btns[opts.indexOf(ans)].classList.add('ok'); if (!ok) btns[i].classList.add('no');
+      body.querySelector('.gq').innerHTML = clozeHTML(e, true);
+      body.insertAdjacentHTML('afterbegin', `<span class="verdict ${ok ? 'ok' : 'no'}">${verdictHTML(ok)}</span>`);
+      if (S.settings.autoAudio) speak(plainSentence(e.b.f.replace('＿＿', e.b.a)));
+      session.onKey = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); done(ok); } };
+      if (ok) setTimeout(() => { if (session) done(ok); }, 1100);
+      else { body.insertAdjacentHTML('beforeend', `<div class="gnote"><b class="jp">${esc(p.p)}</b> ${esc(p.x)}</div>`); foot.insertAdjacentHTML('beforeend', keys([['Enter', 'continuar']])); }
+    };
+    foot.querySelectorAll('.choice').forEach(b => b.onclick = () => choose(+b.dataset.i));
+    session.onKey = ev => { const n = +ev.key; if (n >= 1 && n <= 4) choose(n - 1); };
+  }
+  // Partículas que se escriben distinto de como se pronuncian
+  const SOUND = { 'は': 'わ', 'へ': 'え', 'を': 'お' };
+  function askGramTyping(p, ei, done) {
+    const e = p.ex[ei == null ? Math.random() * p.ex.length | 0 : ei], b = e.b;
+    const body = $('#s-body'), foot = $('#s-foot');
+    body.innerHTML = `<span class="tag dir">Escribe lo que falta · ${esc(p.n)}</span><div class="gq jp">${clozeHTML(e, false)}</div><div class="tr">${esc(e.en)}</div>
+      <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="kana o romaji"><span class="verdict" id="verdict"></span>`;
+    foot.innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
+    const inp = $('#ans'); kanaInput(inp); inp.focus();
+    let checked = false;
+    const check = giveUp => {
+      if (checked) return; checked = true; finalKana(inp);
+      const a = Kana.norm(inp.value), okSet = new Set([b.a, b.ar, SOUND[b.a]].filter(Boolean).map(x => Kana.norm(x)));
+      if (p.id === 'dare') ['誰', 'だれ'].forEach(x => okSet.add(Kana.norm(x)));
+      const ok = !giveUp && okSet.has(a);
+      inp.classList.add(ok ? 'ok' : 'no'); inp.disabled = true;
+      const vd = $('#verdict'); vd.className = 'verdict ' + (ok ? 'ok' : 'no'); vd.innerHTML = verdictHTML(ok, giveUp ? 'Respuesta' : '');
+      body.querySelector('.gq').innerHTML = clozeHTML(e, true);
+      if (!ok) body.insertAdjacentHTML('beforeend', `<div class="gnote"><b class="jp">${esc(p.p)}</b> ${esc(p.x)}</div>`);
+      if (S.settings.autoAudio) speak(plainSentence(b.f.replace('＿＿', b.a)));
+      done(ok);
+    };
+    session.onKey = ev => { if (ev.key === 'Enter' && !checked) { ev.preventDefault(); check(false); } else if (ev.key === 'Tab' && !checked) { ev.preventDefault(); check(true); } };
   }
 
   // ---------- Conjugación ----------
@@ -1099,5 +1222,5 @@
       rebuildVocab(); save(true); applyTheme(); renderStreak(); if (!session) render(); toast('Progreso recuperado de la copia interna');
     } else if ((S.savedAt || 0) > ((d && d.savedAt) || 0)) idbPut(JSON.stringify(S));
   });
-  window.__jshi = { get state() { return S; }, save };
+  window.__jshi = { get state() { return S; }, save, previewGram: id => { session = { items: [GR.get(id)], i: 0, errors: {}, known: new Set(), saved: new Set(), unit: GR.get(id).u, relearn: true }; sessionShell('Gramática'); gramPresent(); } };
 })();

@@ -91,7 +91,7 @@ kbd { font: 500 10.5px var(--ui); border: 1px solid var(--line2); border-radius:
 .side { display: flex; flex-direction: column; gap: 16px; }
 .main-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .mode { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; min-height: 128px; display: flex; flex-direction: column; gap: 2px; position: relative;
   transition: transform .18s var(--ease), border-color .18s, box-shadow .18s; }
 .mode:hover { transform: translateY(-2px); border-color: var(--line2); box-shadow: var(--shadow); }
@@ -352,3 +352,33 @@ body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.l
 .gnotes em { font-style: normal; color: var(--accent2); font-weight: 600; }
 .cprompt { margin-top: 6px; font-size: 22px; font-weight: 600; color: var(--accent2); }
 .cprompt span { font-size: 15px; font-weight: 500; color: var(--muted); }
+
+.m-gram { --c: #ff9f68; } body.light .m-gram { --c: #d9692a; }
+.modes .mode.m-review { grid-column: span 2; }
+/* Lecciones de gramática */
+.modal-box.wide { width: 620px; }
+.gunits { display: flex; flex-direction: column; gap: 6px; }
+.gunits button { display: flex; align-items: center; gap: 14px; text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; transition: border-color .15s, transform .15s var(--ease); }
+.gunits button:hover { border-color: #ff9f68; transform: translateY(-1px); }
+.gunits .gi { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, #ff9f68 16%, transparent); color: #ff9f68; font-weight: 700; flex: none; }
+.gunits .gn { flex: 1; font-weight: 600; font-size: 15px; display: flex; flex-direction: column; }
+.gunits .gn small { font-weight: 400; font-size: 12.5px; color: var(--muted); font-family: var(--jp); }
+.gunits .gc { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.gunits button.full .gc { color: var(--good); }
+.gpres { display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: 760px; width: 100%; }
+.gpat { font-size: 34px; font-weight: 600; line-height: 1.2; }
+.gname { font-size: 18px; font-weight: 600; color: var(--accent2); }
+.gexpl { font-size: 14.5px; color: var(--text); max-width: 720px; line-height: 1.45; }
+.gform { display: inline-flex; gap: 10px; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; font-size: 15px; }
+.gform em { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); font-weight: 600; }
+.gexs { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 2px; }
+.gex { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px 4px 6px; }
+.gex .ja { font-size: 19px; line-height: 1.75; }
+.gex .tr { font-size: 13px; color: var(--muted); }
+.s-body .tr { font-size: 14px; color: var(--muted); }
+.gex rt, .gq rt, .gafter rt { font-size: 11px; color: var(--muted); }
+.gex mark, .gq mark, .gafter mark { background: none; color: var(--accent2); font-weight: 700; }
+.gq { font-size: 30px; line-height: 2.1; max-width: 800px; }
+.gblank { display: inline-block; min-width: 2.2em; border-bottom: 3px solid var(--accent); margin: 0 4px; height: 1em; vertical-align: -0.1em; }
+.gnote { font-size: 14px; color: var(--muted); max-width: 700px; margin-top: 4px; }
+.gnote b { color: var(--text); margin-right: 6px; }
