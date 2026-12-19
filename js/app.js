@@ -170,7 +170,7 @@
   let tab = 'study', session = null;
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { if (session) endSession(); go(b.dataset.tab); });
   function go(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); }
-  function render() { session = null; ({ study: renderHome, lists: renderLists, discover: renderDiscover }[tab])(); }
+  function render() { session = null; ({ study: renderHome, lists: renderLists, grammar: renderGrammar, discover: renderDiscover }[tab])(); }
   $('#btn-settings').innerHTML = ic('gear');
   $('#btn-settings').onclick = openSettings;
 
@@ -946,6 +946,52 @@
         S.custom.push(v); rebuildVocab(); save(); closeModal(); toast('Palabra creada'); onDone && onDone(v);
       };
     });
+  }
+
+  // ---------- Gramática: tablas de conjugación (generadas con el mismo motor verificado de js/conj.js) ----------
+  let gramView = 'v';
+  const VERB_ROWS = [
+    ['godan', 'う', '会う'], ['godan', 'く', '書く'], ['godan', 'ぐ', '泳ぐ'], ['godan', 'す', '話す'], ['godan', 'つ', '待つ'],
+    ['godan', 'ぬ', '死ぬ'], ['godan', 'ぶ', '遊ぶ'], ['godan', 'む', '読む'], ['godan', 'る', '帰る'],
+    ['ichidan', '-iru / -eru', '食べる'], ['irregular', '', 'する'], ['irregular', '', '来る'], ['irregular', 'excepción', '行く']
+  ];
+  const VERB_COLS = [['masu', 'Formal'], ['te', 'Forma て'], ['ta', 'Pasado casual'], ['nai', 'Negativo casual'], ['pot', 'Potencial'], ['vol', 'Volitivo']];
+  const ADJ_ROWS = [['い', '高い'], ['い (irregular)', 'いい'], ['な', '静か']];
+  const ADJ_COLS = [['a_neg', 'Negativo'], ['a_past', 'Pasado'], ['a_pastneg', 'Pasado negativo'], ['a_te', 'Forma て'], ['a_adv', 'Adverbio']];
+  // Resalta la parte que cambia respecto a la forma de diccionario
+  function diffHTML(base, form) {
+    let i = 0; while (i < base.length && i < form.length && base[i] === form[i]) i++;
+    if (i === base.length && base.length) i = Math.max(0, base.length - (form.length > base.length ? 0 : 1));
+    return esc(form.slice(0, i)) + `<em>${esc(form.slice(i))}</em>`;
+  }
+  function grammarCell(v, f) {
+    const c = Conj.conjugate(v, f); if (!c) return '<td class="muted">—</td>';
+    const base = v.t === 'vs' ? v.w + 'する' : v.w, baseR = v.t === 'vs' ? v.r + 'する' : v.r;
+    return `<td title="${esc(c.kana)}"><span class="jp">${diffHTML(base, c.kanji)}</span></td>`;
+  }
+  function renderGrammar() {
+    const find = w => window.VOCAB.find(x => x.w === w);
+    const verbs = `<table class="gtab"><thead><tr><th>Grupo</th><th>Termina en</th><th>Casual presente</th>${VERB_COLS.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>
+      ${VERB_ROWS.map(([g, end, w], i) => { const v = find(w); if (!v) return ''; const first = i === 0 || VERB_ROWS[i - 1][0] !== g;
+        return `<tr class="${first ? 'grp' : ''}"><td class="g">${first ? ({ godan: 'Godan', ichidan: 'Ichidan', irregular: 'Irregulares' }[g]) : ''}</td><td class="end jp">${esc(end)}</td><td class="dict" title="${esc(v.es)}"><span class="jp">${esc(v.w)}</span><small class="jp">${v.w !== v.r ? esc(v.r) : ''}</small></td>${VERB_COLS.map(([f]) => grammarCell(v, f)).join('')}</tr>`; }).join('')}
+      </tbody></table>
+      <div class="gnotes">
+        <div><b>Godan:</b> la última sílaba cambia de fila: う→い para ます (書く→書きます), う→あ para ない (書く→書かない). Las que terminan en う van con <span class="jp">わ</span>: 会う→会<em>わ</em>ない.</div>
+        <div><b>Forma て / pasado:</b> <span class="jp">う・つ・る→って</span> · <span class="jp">む・ぶ・ぬ→んで</span> · <span class="jp">く→いて</span> · <span class="jp">ぐ→いで</span> · <span class="jp">す→して</span>. El pasado es igual cambiando て→た y で→だ.</div>
+        <div><b>Ichidan:</b> se quita る y se agrega la terminación (食べる→食べます). Ojo: algunos verbos en -iru/-eru son godan, como <span class="jp">帰る, 入る, 走る, 知る, 切る</span>.</div>
+        <div><b>Irregulares:</b> する y 来る cambian toda la forma; ojo con la lectura de 来: <span class="jp">きます, きて, こない, こられる</span>. 行く es godan, pero su forma て es 行って.</div>
+      </div>`;
+    const adjs = `<table class="gtab"><thead><tr><th>Tipo</th><th>Casual presente</th>${ADJ_COLS.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>
+      ${ADJ_ROWS.map(([t, w]) => { const v = find(w); return `<tr><td class="end jp">${esc(t)}</td><td class="dict" title="${esc(v.es)}"><span class="jp">${esc(v.w)}</span><small class="jp">${v.w !== v.r ? esc(v.r) : ''}</small></td>${ADJ_COLS.map(([f]) => grammarCell(v, f)).join('')}</tr>`; }).join('')}
+      </tbody></table>
+      <div class="gnotes">
+        <div><b>Adjetivos い:</b> se quita la い final: 高<em>くない</em>, 高<em>かった</em>, 高<em>くなかった</em>, 高<em>くて</em>, 高<em>く</em>.</div>
+        <div><b>いい:</b> se conjuga desde よい: <span class="jp">よくない, よかった</span>. Nunca いくない.</div>
+        <div><b>Adjetivos な:</b> funcionan como sustantivos: 静か<em>じゃない</em>, 静か<em>だった</em>, 静か<em>で</em>, 静か<em>に</em>. Delante de un sustantivo llevan な: 静かな部屋.</div>
+      </div>`;
+    app.innerHTML = `<div class="wrap gram"><div class="list-head"><h2>Conjugación</h2><span class="hint">Pasa el mouse sobre una forma para ver su lectura</span><div class="seg"><button data-gv="v" class="${gramView === 'v' ? 'on' : ''}">Verbos</button><button data-gv="a" class="${gramView === 'a' ? 'on' : ''}">Adjetivos</button></div></div>
+      <div class="panel gpanel">${gramView === 'v' ? verbs : adjs}</div></div>`;
+    app.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => { gramView = b.dataset.gv; renderGrammar(); });
   }
 
   // ---------- Descubrir ----------
