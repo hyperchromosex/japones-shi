@@ -525,7 +525,7 @@
 524|caja
 525|puente
 526|palillos
-527|empezar (algo)
+527|empezar, comenzar (por sí mismo)
 528|comienzo, principio
 529|por primera vez
 530|correr

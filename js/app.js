@@ -750,11 +750,14 @@
       v = pick(s.pool); const fs = forms.filter(f => f.kind === Conj.kindOf(v.t)); if (!fs.length) continue;
       const tot = fs.reduce((a, f) => a + weight(f), 0); let r = Math.random() * tot; f = fs.find(f => (r -= weight(f)) <= 0) || fs[0];
       c = Conj.conjugate(v, f.id);
+      // Evita combinaciones sin enunciado claro en español (p. ej. "querer" con algo que no se elige)
+      if (c && tries < 40 && !['te', 'a_adv'].includes(f.id) && window.EsConj && !EsConj.prompt(v, f.id)) c = null;
     } while (!c && ++tries < 50);
     if (!c) return summary('Sin palabras', [], ['No hay palabras disponibles para estas formas.']);
     const base = v.t === 'vs' ? v.w + 'する' : v.w, baseR = v.t === 'vs' ? v.r + 'する' : v.r;
     $('#s-body').innerHTML = `<span class="tag">${typeName(v.t)}</span><div class="word ${sizeCls(base)}">${esc(base)}</div><div class="reading" style="font-size:19px">${base !== baseR ? esc(baseR) + ' · ' : ''}<span class="muted" style="font-family:var(--ui)">${esc(v.es)}</span></div>
-      <span class="tag dir" style="margin-top:4px">${esc(f.label)}</span>
+      ${(() => { const q = window.EsConj && EsConj.prompt(v, f.id); if (!q) return `<span class="tag dir" style="margin-top:4px">${esc(f.label)}</span>`;
+        const m = q.match(/^(.*?)( \(([^)]*)\))?$/); return `<div class="cprompt">${esc(m[1])}${m[3] ? ` <span>(${esc(m[3])})</span>` : ''}</div>`; })()}
       <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="kana o romaji"><span class="verdict" id="verdict"></span><div class="reading" id="reveal"></div>`;
     $('#s-foot').innerHTML = keys([['Enter', 'comprobar'], ['Tab', 'mostrar respuesta']]);
     const inp = $('#ans'); kanaInput(inp); inp.focus();
