@@ -32,7 +32,7 @@
     streak: { count: 0, last: null, freezes: 0 },
     settings: { newPer: 10, goal: 20, src: 'N5', showReading: false, showEn: false, autoAudio: true, theme: 'dark', retention: 0.9,
       conjForms: ['masu', 'masen', 'mashita', 'te', 'nai', 'ta'], conjPool: 'learned', kanaMode: 'mix', freeMode: 'both', freeLists: ['hard'], lastList: null },
-    conjStats: {}, kanaBest: {}, lastBackup: 0, nextListId: 1, nextCustomId: 100000
+    conjStats: {}, kanaBest: {}, hardAdd: [], hardDel: [], lastBackup: 0, nextListId: 1, nextCustomId: 100000
   };
   let S = load();
   function load() {
@@ -74,7 +74,13 @@
   const isLearned = id => !!S.cards[id + ':r'];
   const cardsOf = id => [S.cards[id + ':r'], S.cards[id + ':p']].filter(Boolean);
   const lapses = id => cardsOf(id).reduce((a, c) => a + (c.lapses || 0), 0);
-  const isHard = id => lapses(id) >= 3;
+  // Difíciles: automáticas (falladas 3+ veces) más las que agregas a mano; también puedes quitar las automáticas
+  const isHard = id => S.hardAdd.includes(id) || (lapses(id) >= 3 && !S.hardDel.includes(id));
+  function setHard(id, on) {
+    S.hardAdd = S.hardAdd.filter(x => x !== id); S.hardDel = S.hardDel.filter(x => x !== id);
+    if (on) S.hardAdd.push(id); else if (lapses(id) >= 3) S.hardDel.push(id);
+    save();
+  }
   function wordOfDay() {
     const d = new Date(), seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
     const pool = window.VOCAB.filter(v => v.w.length > 1 && !/[～〜]/.test(v.w));
@@ -364,11 +370,13 @@
     const open = () => {
       const old = document.querySelector('.pop'); if (old) { old.remove(); return; }
       const pop = document.createElement('div'); pop.className = 'pop';
-      pop.innerHTML = S.lists.map(l => `<button data-l="${l.id}" class="${l.items.includes(v.id) ? 'on' : ''}">${l.items.includes(v.id) ? ic('check') : ic('list')}${esc(l.name)}</button>`).join('') + `<button data-l="new">${ic('plus')}Nueva lista…</button>`;
+      const hd = isHard(v.id);
+      pop.innerHTML = `<button data-l="hard" class="${hd ? 'on' : ''}">${hd ? ic('check') : ic('list')}Difíciles</button>` + S.lists.map(l => `<button data-l="${l.id}" class="${l.items.includes(v.id) ? 'on' : ''}">${l.items.includes(v.id) ? ic('check') : ic('list')}${esc(l.name)}</button>`).join('') + `<button data-l="new">${ic('plus')}Nueva lista…</button>`;
       b.parentNode.appendChild(pop);
       pop.querySelectorAll('button').forEach(x => x.onclick = () => {
         let l;
         pop.remove();
+        if (x.dataset.l === 'hard') { const on = !isHard(v.id); setHard(v.id, on); return toast(on ? 'Agregada a Difíciles' : 'Quitada de Difíciles'); }
         if (x.dataset.l === 'new') return askListName(l => { l.items.push(v.id); S.settings.lastList = l.id; save(); toast('Agregada a ' + l.name); });
         l = S.lists.find(l => l.id == x.dataset.l);
         if (!l.items.includes(v.id)) { l.items.push(v.id); toast('Agregada a ' + l.name); } else { l.items = l.items.filter(i => i !== v.id); toast('Quitada de ' + l.name); }
@@ -971,7 +979,8 @@
   function renderLists() {
     const ls = allLists(), sys = systemLists();
     let L = ls.find(l => String(l.id) === String(curList)) || ls[0]; curList = L.id;
-    const custom = typeof L.id === 'number';
+    const custom = typeof L.id === 'number', isHardL = L.id === 'hard', editable = custom || isHardL;
+    const refresh = () => { if (isHardL) L.items = systemLists()[0].items; };
     app.innerHTML = `<div class="wrap"><div class="lists">
       <div class="list-nav"><div class="sec">Automáticas</div>${sys.map(navBtn).join('')}
         <div class="sec">Mis listas</div>
@@ -982,7 +991,7 @@
           <div class="filter">${ic('search')}<input id="flt" value="${esc(listQuery)}" placeholder="Buscar: romaji, kana o español" autocomplete="off" title="Atajo: /"></div>
           ${custom ? `<button class="btn small ghost" id="ren">Renombrar</button><button class="btn small ghost danger" id="del">Eliminar</button><button class="btn small" id="learnL">Aprender</button>` : ''}
           <button class="btn small primary" id="prac" ${L.items.length ? '' : 'disabled'}>Practicar</button></div>
-        ${custom ? `<div class="search">${ic('plus')}<input id="q" placeholder="Agregar palabra: kanji, kana, romaji o español" autocomplete="off"><div class="results hidden" id="res"></div></div>` : ''}
+        ${editable ? `<div class="search">${ic('plus')}<input id="q" placeholder="Agregar palabra: kanji, kana, romaji o español" autocomplete="off"><div class="results hidden" id="res"></div></div>` : ''}
         <div class="table" id="tbl"></div>
       </div></div></div>`;
     const table = () => {
@@ -993,13 +1002,13 @@
         const others = allLists().filter(o => String(o.id) !== String(L.id)).map(o => [o, o.items.map(id => BY.get(id)).filter(v => v && matchWord(v, P)).length]).filter(x => x[1]);
         if (others.length) also = `<span class="sep">·</span>También en: ${others.map(([o, n]) => `<button data-go="${o.id}">${esc(o.name)} <span>${n}</span></button>`).join('')}`;
       }
-      $('#tbl').innerHTML = (P.q ? `<div class="also"><span>${items.length} de ${all.length}</span>${also}</div>` : '') + (items.length ? items.map(v => row(v, custom ? 'rm' : 'say')).join('')
-        : `<div class="empty">${P.q ? 'Sin resultados en esta lista.' : custom ? 'Lista vacía. Usa la búsqueda o el botón Lista durante el estudio.' : 'Se completa automáticamente durante el estudio.'}</div>`);
+      $('#tbl').innerHTML = (P.q ? `<div class="also"><span>${items.length} de ${all.length}</span>${also}</div>` : '') + (items.length ? items.map(v => row(v, editable ? 'rm' : 'say')).join('')
+        : `<div class="empty">${P.q ? 'Sin resultados en esta lista.' : custom ? 'Lista vacía. Usa la búsqueda o el botón Lista durante el estudio.' : isHardL ? 'Se llena sola con las palabras que fallas 3 veces. También puedes agregar las que quieras con la barra de arriba.' : 'Se completa automáticamente durante el estudio.'}</div>`);
       $('#tbl').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { curList = isNaN(+b.dataset.go) ? b.dataset.go : +b.dataset.go; renderLists(); });
       app.querySelector('.list-head h2 span').textContent = L.items.length;
       const nb = app.querySelector('.list-nav button.on span'); if (nb) nb.textContent = L.items.length;
       $('#prac').disabled = !L.items.length;
-      $('#tbl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { L.items = L.items.filter(i => i !== +b.dataset.rm); save(); table(); });
+      $('#tbl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = +b.dataset.rm; if (isHardL) { setHard(id, false); refresh(); } else { L.items = L.items.filter(i => i !== id); save(); } table(); });
       $('#tbl').querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(BY.get(+b.dataset.say)));
     };
     table();
@@ -1010,11 +1019,14 @@
     app.querySelectorAll('[data-list]').forEach(b => b.onclick = () => { curList = isNaN(+b.dataset.list) ? b.dataset.list : +b.dataset.list; renderLists(); });
     $('#newlist').onclick = () => askListName(l => { curList = l.id; renderLists(); });
     $('#prac').onclick = () => freeDialog(String(L.id));
-    if (!custom) return;
+    if (!editable) return;
+    if (custom) {
     $('#ren').onclick = () => askText({ title: 'Renombrar lista', value: L.name }, n => { L.name = n.slice(0, 40); save(); renderLists(); });
     $('#del').onclick = () => askConfirm({ title: 'Eliminar lista', lead: `Se eliminará «${esc(L.name)}». Las palabras y tu progreso se conservan.`, ok: 'Eliminar', danger: true },
       () => { S.lists = S.lists.filter(x => x !== L); if (S.settings.src === 'L' + L.id) S.settings.src = 'N5'; save(); curList = 'hard'; renderLists(); });
     $('#learnL').onclick = () => { S.settings.src = 'L' + L.id; save(); go('study'); startLearn(); };
+    }
+    const addTo = id => { if (isHardL) { setHard(id, true); refresh(); } else if (!L.items.includes(id)) { L.items.push(id); save(); } };
     const q = $('#q'), res = $('#res');
     q.addEventListener('input', () => {
       const t = q.value.trim(); if (!t) { res.classList.add('hidden'); return; }
@@ -1022,8 +1034,8 @@
       res.innerHTML = hits.map(v => row(v, L.items.includes(v.id) ? 'added' : 'add')).join('') +
         `<div class="mk"><button class="btn small ghost" id="mk">${ic('plus')}Crear palabra propia «${esc(t)}»</button></div>`;
       res.classList.remove('hidden');
-      res.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const id = +b.dataset.add; if (!L.items.includes(id)) { L.items.push(id); save(); } b.outerHTML = `<span class="added">${ic('check')}</span>`; table(); });
-      $('#mk').onclick = () => customWordDialog(t, v => { L.items.push(v.id); save(); renderLists(); });
+      res.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { addTo(+b.dataset.add); b.outerHTML = `<span class="added">${ic('check')}</span>`; table(); });
+      $('#mk').onclick = () => customWordDialog(t, v => { addTo(v.id); renderLists(); });
     });
     q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = ''; res.classList.add('hidden'); } });
     document.addEventListener('mousedown', function off(e) { if (!res.isConnected) return document.removeEventListener('mousedown', off); if (!e.target.closest('.search')) res.classList.add('hidden'); });
@@ -1137,9 +1149,10 @@
     app.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { const q = finalKana(lq) || v.w; window.open(window.LOOKUPS[+b.dataset.lk].u.replace('{q}', encodeURIComponent(q)), '_blank', 'noopener'); });
   }
   function addToListPrompt(v) {
-    openModal(`<h2>Agregar a lista</h2><div class="lead"><span class="jp">${esc(v.w)}</span> · ${esc(v.es)}</div><div class="list-nav">${S.lists.map(l => `<button data-l="${l.id}">${esc(l.name)}<span>${l.items.includes(v.id) ? ic('check') : l.items.length}</span></button>`).join('')}<button class="add" data-l="new">${ic('plus')}Nueva lista</button></div>`, box => {
+    openModal(`<h2>Agregar a lista</h2><div class="lead"><span class="jp">${esc(v.w)}</span> · ${esc(v.es)}</div><div class="list-nav"><button data-l="hard">Difíciles<span>${isHard(v.id) ? ic('check') : ''}</span></button>${S.lists.map(l => `<button data-l="${l.id}">${esc(l.name)}<span>${l.items.includes(v.id) ? ic('check') : l.items.length}</span></button>`).join('')}<button class="add" data-l="new">${ic('plus')}Nueva lista</button></div>`, box => {
       box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => {
         const add = l => { if (!l.items.includes(v.id)) l.items.push(v.id); save(); closeModal(); toast('Agregada a ' + l.name); };
+        if (b.dataset.l === 'hard') { setHard(v.id, true); closeModal(); return toast('Agregada a Difíciles'); }
         if (b.dataset.l === 'new') askListName(add); else add(S.lists.find(x => x.id == b.dataset.l));
       });
     });
