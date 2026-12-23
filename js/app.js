@@ -32,7 +32,7 @@
     streak: { count: 0, last: null, freezes: 0 },
     settings: { newPer: 10, goal: 20, src: 'N5', showReading: false, showEn: false, autoAudio: true, theme: 'dark', retention: 0.9,
       conjForms: ['masu', 'masen', 'mashita', 'te', 'nai', 'ta'], conjPool: 'learned', kanaMode: 'mix', freeMode: 'both', freeLists: ['hard'], lastList: null },
-    conjStats: {}, kanaBest: {}, hardAdd: [], hardDel: [], lastBackup: 0, nextListId: 1, nextCustomId: 100000
+    conjStats: {}, kanaBest: {}, hardAdd: [], hardDel: [], gRot: {}, lastBackup: 0, nextListId: 1, nextCustomId: 100000
   };
   let S = load();
   function load() {
@@ -453,16 +453,23 @@
     setProgress(s.i, s.items.length, (s.i + 1) + ' / ' + s.items.length);
     const back = () => { if (s.i > 0) { s.i--; const pv = s.items[s.i]; if (s.known.delete(pv.id)) { delete S.cards[pv.id + ':r']; delete S.cards[pv.id + ':p']; save(true); } presentNext(); } };
     setUndo(s.i > 0 ? back : null);
-    $('#s-body').innerHTML = `<span class="tag dir">Nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}${kanjiChips(v)}`;
+    $('#s-body').innerHTML = `<span class="tag dir">Nueva · ${esc(v.lv)}</span><div class="word ${sizeCls(v.w)}">${esc(v.w)}</div><div class="reading">${v.w !== v.r ? esc(v.r) : ''}</div><div class="meaning">${esc(v.es)}</div>${S.settings.showEn ? `<div class="en">${esc(v.en)}</div>` : ''}${typeName(v.t) ? `<span class="tag">${typeName(v.t)}</span>` : ''}<div class="vex-hide">${kanjiChips(v)}</div><div class="kpanel" id="vpanel"></div>`;
+    const sents = wordSents(v.id), car = sentCarousel(sents, null, '#vpanel'); let exOpen = false;
     $('#s-foot').innerHTML = `<button class="btn" id="prev" ${s.i ? '' : 'disabled'}>${ic('left')}Anterior</button><button class="btn" id="known">Conocida <kbd>K</kbd></button><button class="btn primary" id="next">Siguiente <kbd>Enter</kbd></button>
-      <div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button><a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
+      <div class="tools"><button class="btn small ghost" id="audio" title="Escuchar (A)">${ic('vol')}</button>${sents.length ? `<button class="btn small ghost" id="tg-vex">Ejemplos <kbd>E</kbd></button>` : ''}<a class="btn small ghost" href="${jisho(v)}" target="_blank" rel="noopener">Jisho${ic('ext')}</a>${listButton()}</div>`;
     say(v);
     const next = () => { s.i++; presentNext(); };
     const known = () => { s.known.add(v.id); schedule(v, 4); save(true); next(); };
     $('#next').onclick = next; $('#known').onclick = known; $('#prev').onclick = back; $('#audio').onclick = () => say(v); const openList = bindListButton(v);
+    const toggleEx = () => {
+      if (!sents.length) return; exOpen = !exOpen; $('#tg-vex').classList.toggle('on', exOpen);
+      $('#s-body').classList.toggle('vex-open', exOpen); $('#vpanel').innerHTML = exOpen ? car.html() : ''; if (exOpen) car.bind();
+    };
+    if (sents.length) $('#tg-vex').onclick = toggleEx;
     session.onKey = e => {
+      if (exOpen && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); car.step(e.key === 'ArrowLeft' ? -1 : 1); return; }
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
-      const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'a') say(v); if (k === 'l') openList();
+      const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'a') say(v); if (k === 'l') openList(); if (k === 'e') toggleEx();
     };
   }
   // Fácil: cada palabra en opción múltiple en ambas direcciones. Difícil: escribir cada palabra.
@@ -586,6 +593,23 @@
       .replace(new RegExp(hl, 'g'), `<mark>${hl}</mark>`).replace(/<rt>([^<]*)<mark>([^<]*)<\/mark>/g, '<rt>$1$2');
   }
   const plainJa = furi => furi.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+  // Oraciones de ejemplo (Tatoeba): tabla compartida SENT; KEX2 por kanji y VEX por palabra guardan índices.
+  const SENT = window.SENT || [];
+  const kanjiSents = k => (window.KEX2 && window.KEX2[k] ? window.KEX2[k].map(i => SENT[i]) : ((window.KEX || {})[k] || []));
+  const wordSents = id => ((window.VEX || {})[id] || []).map(i => SENT[i]);
+  // Carrusel: flechas ← → (o teclas ← →) para pasar de oración. Devuelve { html, bind, step }.
+  function sentCarousel(list, hl, boxSel) {
+    let i = 0;
+    const html = () => list.length ? `<div class="ksent"><div class="ja jp">${rubyHTML(list[i][0], hl || '\u0000')}</div><div class="tr">${esc(list[i][1])}</div>
+        <div class="tools">${list.length > 1 ? `<button class="btn small ghost" data-sx="-1" title="Anterior (←)">${ic('left')}</button><span class="scount">${i + 1} / ${list.length}</span><button class="btn small ghost" data-sx="1" title="Siguiente (→)">${ic('right')}</button>` : ''}<button class="btn small ghost" data-ssay title="Escuchar">${ic('vol')}</button><a class="btn small ghost" href="https://tatoeba.org/es/sentences/show/${list[i][2]}" target="_blank" rel="noopener" title="Ver traducciones en Tatoeba">Tatoeba${ic('ext')}</a></div></div>` : '<div class="muted">Sin oraciones de ejemplo.</div>';
+    const bind = () => {
+      const box = $(boxSel); if (!box) return;
+      box.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => step(+b.dataset.sx));
+      const sb = box.querySelector('[data-ssay]'); if (sb) sb.onclick = () => speak(plainJa(list[i][0]));
+    };
+    const step = d => { if (list.length < 2) return; i = (i + d + list.length) % list.length; const box = $(boxSel); if (box) { box.innerHTML = html(); bind(); } };
+    return { html, bind, step };
+  }
   // Presentación de un kanji nuevo: ficha centrada; Palabras, Ejemplo y Comparar se abren a voluntad (uno a la vez).
   function kanjiPresentHTML(kj) {
     return `<span class="tag dir">Kanji nuevo${kj.lv ? ' · ' + kj.lv : ''} · ${kj.s} trazos</span>
@@ -607,7 +631,7 @@
     return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map(h => h[2]);
   }
   function bindKanjiPresent(kj) {
-    const sim = ((window.KSIM || {})[kj.k] || []).filter(k => KJ.has(k)), ex = ((window.KEX || {})[kj.k] || [])[0];
+    const sim = ((window.KSIM || {})[kj.k] || []).filter(k => KJ.has(k)), car = sentCarousel(kanjiSents(kj.k), kj.k, '#kpanel');
     const panel = $('#kpanel'); let open = null, cur = null;
     const chip = k => `<button data-cmp="${k}" class="${k === cur ? 'on' : ''}"><b class="jp">${k}</b>${esc(firstMeaning(KJ.get(k).es))}</button>`;
     const compare = k => {
@@ -618,16 +642,18 @@
     };
     const bindChips = () => panel.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => compare(b.dataset.cmp));
     const views = {
-      words: () => { const ws = kanjiWords(kj.k, 4); return `<div class="kwords big">${ws.length ? ws.map(v => `<span><b class="jp">${esc(v.w)}</b><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span>${esc(firstMeaning(v.es))}</span>`).join('') : '<span>Sin palabras en tu vocabulario.</span>'}</div>`; },
-      ex: () => ex ? `<div class="ksent"><div class="ja jp">${rubyHTML(ex[0], kj.k)}</div><div class="tr">${esc(ex[1])}</div>
-          <div class="tools"><button class="btn small ghost" id="exsay" title="Escuchar">${ic('vol')}</button><a class="btn small ghost" href="https://tatoeba.org/es/sentences/show/${ex[2]}" target="_blank" rel="noopener" title="Ver traducciones en Tatoeba">Tatoeba${ic('ext')}</a></div></div>` : '<div class="muted">Sin oración de ejemplo para este kanji.</div>',
+      words: () => {
+        const ws = kanjiWords(kj.k, 4), extra = ws.length < 3 ? ((window.KW2 || {})[kj.k] || []).slice(0, Math.max(0, 4 - ws.length)) : [];
+        return `<div class="kwords big">${ws.map(v => `<span><b class="jp">${esc(v.w)}</b><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span>${esc(firstMeaning(v.es))}</span>`).join('')}${extra.map(x => `<span class="xw" title="Fuera de tu vocabulario${x[3] ? ' · ' + x[3] : ''} (JMdict)"><b class="jp">${esc(x[0])}</b><span class="jp">${esc(x[1])}</span>${esc(x[2].split(';')[0])}${x[3] ? `<em>${x[3]}</em>` : ''}</span>`).join('')}${ws.length + extra.length ? '' : '<span>Sin palabras.</span>'}</div>`;
+      },
+      ex: () => car.html(),
       cmp: () => `<div class="kcmp-bar"><div class="ksim" id="ksim">${sim.map(chip).join('')}</div><div class="filter"><svg class="i" viewBox="0 0 24 24">${IC.search}</svg><input id="kq" placeholder="Otro kanji: 体, karada o cuerpo" autocomplete="off"></div></div><div id="kcmp">${sim.length ? '' : '<div class="muted" style="margin-top:8px">Busca cualquier kanji para compararlo.</div>'}</div>`
     };
     const show = name => {
       ['words', 'ex', 'cmp'].forEach(n => { const b = $('#tg-' + n); if (b) b.classList.toggle('on', n === name && open !== name); });
       if (open === name) { open = null; panel.innerHTML = ''; app.querySelector('.kp-word').classList.remove('shrink'); return; }
       open = name; panel.innerHTML = views[name](); app.querySelector('.kp-word').classList.add('shrink');
-      if (name === 'ex' && $('#exsay')) $('#exsay').onclick = () => speak(plainJa(ex[0]));
+      if (name === 'ex') car.bind();
       if (name === 'cmp') {
         bindChips(); if (cur && !sim.includes(cur)) cur = null; if (sim.length) compare(cur || sim[0]);
         const q = $('#kq');
@@ -639,7 +665,7 @@
       }
     };
     ['words', 'ex', 'cmp'].forEach(n => { const b = $('#tg-' + n); if (b) b.onclick = () => show(n); });
-    return { show };
+    return { show, step: d => { if (open === 'ex') { car.step(d); return true; } return false; } };
   }
   function askKanjiChoice(kj, doneCb) {
     const others = [], seen = new Set([firstMeaning(kj.es)]), pool = [...KJ.values()].filter(x => x.es !== x.en);
@@ -702,6 +728,7 @@
     const kp = bindKanjiPresent(kj);
     session.onKey = e => {
       if (typingNow()) return;
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && kp.step(e.key === 'ArrowLeft' ? -1 : 1)) { e.preventDefault(); return; }
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
       const k = e.key.toLowerCase(); if (k === 'k') known(); if (k === 'p') kp.show('words'); if (k === 'e') kp.show('ex'); if (k === 'c') { e.preventDefault(); kp.show('cmp'); }
     };
@@ -726,6 +753,17 @@
   // ---------- Gramática: lecciones (partículas, estructura, adjetivos, conexión, preguntas) ----------
   // Explicaciones traducidas de OpenJLPT; ejemplos de OpenJLPT y Tatoeba. Tarjetas: G<id>:m (elegir) y G<id>:t (escribir).
   const GR = new Map((window.GRAMMAR || []).map(p => [p.id, p]));
+  // Banco de oraciones por punto: las de la lección + las extra de Tatoeba (GMORE). Se recorren en un orden
+  // barajado fijo por punto y el avance se guarda, así no se repiten hasta haber visto todas.
+  const gPool = p => p.pool || (p.pool = p.ex.concat((window.GMORE || {})[p.id] || []));
+  function gOrder(p) {
+    if (p.order) return p.order;
+    let h = 0; for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const rnd = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296, o = gPool(p).map((_, i) => i);
+    for (let i = o.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; }
+    return (p.order = o);
+  }
+  function gNext(p) { const n = S.gRot[p.id] || 0; S.gRot[p.id] = n + 1; return gOrder(p)[n % gPool(p).length]; }
   const gLearned = id => !!S.cards['G' + id + ':m'];
   const furiHTML = f => esc(f).replace(/\{([^|}]+)\|([^}]+)\}/g, (m, k, r) => `<ruby>${k}<rt>${r}</rt></ruby>`);
   function clozeHTML(e, filled) {
@@ -783,8 +821,8 @@
     };
     if (!rest.length) return finish();
     rest.forEach(p => s.errors[p.id] = 0);
-    s.easy = shuffle(rest.flatMap(p => p.ex.map((e, i) => ({ g: p.id, e: i, d: 'r' }))));
-    s.hard = shuffle(rest.map(p => ({ g: p.id, e: Math.random() * p.ex.length | 0, d: 't' })));
+    s.easy = shuffle(rest.flatMap(p => [0, 1, 2, 3].slice(0, Math.min(4, gPool(p).length)).map(() => ({ g: p.id, e: gNext(p), d: 'r' }))));
+    s.hard = shuffle(rest.map(p => ({ g: p.id, e: gNext(p), d: 't' })));
     s.total = s.easy.length + s.hard.length; s.done = 0;
     drill(s, finish, (p, ok) => { if (!ok) s.errors[p.id]++; },
       p => { if (!s.relearn) { scheduleGram(p.id, s.errors[p.id] ? 2 : 3); save(true); } s.saved.add(p.id); });
@@ -793,8 +831,8 @@
     $('#s-body').insertAdjacentHTML('beforeend', `<div class="gafter"><div class="ja jp">${clozeHTML(e, true)}</div><div class="gnote"><b class="jp">${esc(p.p)}</b> ${esc(p.n)}</div></div>`);
   }
   function askGramChoice(p, ei, doneCb) {
-    const e = p.ex[ei == null ? Math.random() * p.ex.length | 0 : ei], ans = e.b.a;
-    const pool = p.dis.filter(d => d !== ans && !(GR.get(p.id).ex.some(x => x.b.a === d)));
+    const e = gPool(p)[ei == null ? gNext(p) : ei], ans = e.b.a;
+    const pool = p.dis.filter(d => d !== ans && !gPool(p).some(x => x.b.a === d));
     const opts = shuffle([ans].concat(shuffle(pool).slice(0, 3)));
     const body = $('#s-body'), foot = $('#s-foot');
     body.innerHTML = `<span class="tag dir">Completa · ${esc(p.n)}</span><div class="gq jp">${clozeHTML(e, false)}</div><div class="tr">${esc(e.en)}</div>`;
@@ -818,7 +856,7 @@
   // Partículas que se escriben distinto de como se pronuncian
   const SOUND = { 'は': 'わ', 'へ': 'え', 'を': 'お' };
   function askGramTyping(p, ei, done) {
-    const e = p.ex[ei == null ? Math.random() * p.ex.length | 0 : ei], b = e.b;
+    const e = gPool(p)[ei == null ? gNext(p) : ei], b = e.b;
     const body = $('#s-body'), foot = $('#s-foot');
     body.innerHTML = `<span class="tag dir">Escribe lo que falta · ${esc(p.n)}</span><div class="gq jp">${clozeHTML(e, false)}</div><div class="tr">${esc(e.en)}</div>
       <input class="answer-in" id="ans" autocomplete="off" spellcheck="false" placeholder="kana o romaji"><span class="verdict" id="verdict"></span>`;

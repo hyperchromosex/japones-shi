@@ -382,3 +382,13 @@ body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.l
 .gblank { display: inline-block; min-width: 2.2em; border-bottom: 3px solid var(--accent); margin: 0 4px; height: 1em; vertical-align: -0.1em; }
 .gnote { font-size: 14px; color: var(--muted); max-width: 700px; margin-top: 4px; }
 .gnote b { color: var(--text); margin-right: 6px; }
+
+/* Carrusel de oraciones y palabras extra */
+.ksent .tools { justify-content: center; align-items: center; }
+.scount { font-size: 13px; color: var(--muted); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.kwords .xw { opacity: .8; border-style: dashed; }
+.kwords .xw em { font-style: normal; font-size: 11px; color: var(--muted); }
+.vex-open .vex-hide { display: none; }
+.vex-open .word { font-size: 56px; }
+.vex-open .en { display: none; }
+#vpanel .ksent .ja { font-size: 26px; }
