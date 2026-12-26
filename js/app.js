@@ -181,8 +181,10 @@
   // Si una pestaña de una sola pantalla no cabe (ventana más baja, fuentes de Windows más altas), se reduce con zoom.
   function fitApp() {
     const w = app.querySelector('.wrap.fit'); if (!w) return;
-    w.style.zoom = ''; let z = 1;
-    while (app.scrollHeight > app.clientHeight + 1 && z > 0.62) { z -= 0.03; w.style.zoom = z; }
+    w.style.zoom = ''; w.style.marginTop = ''; let z = 1;
+    const ratio = +w.dataset.fit || 0;   // data-fit="0.7": el contenido ocupa ~70% del alto, centrado
+    if (ratio) { z = Math.min(1, ratio * app.clientHeight / w.offsetHeight); w.style.zoom = z; w.style.marginTop = Math.max(0, (app.clientHeight - w.offsetHeight * z) / 2 / z) + 'px'; }
+    while (app.scrollHeight > app.clientHeight + 1 && z > 0.5) { z -= 0.03; w.style.zoom = z; }
   }
   window.addEventListener('resize', () => { if (!session) fitApp(); });
   function render() { session = null; tabKeys = null; ({ study: renderHome, lists: renderLists, grammar: renderGrammar, compare: renderCompare, discover: renderDiscover }[tab])(); }
@@ -1215,7 +1217,7 @@
   function renderCompare() { loadCompare(drawCompare); }
   function drawCompare() {
     const KC = window.KC;
-    app.innerHTML = `<div class="wrap cmpwrap fit"><div class="cmp">${[0, 1].map(i => `<div class="ccol" data-c="${i}">
+    app.innerHTML = `<div class="wrap cmpwrap fit" data-fit="0.7"><div class="cmp">${[0, 1].map(i => `<div class="ccol" data-c="${i}">
         <div class="csearch filter"><svg class="i" viewBox="0 0 24 24">${IC.search}</svg><input id="cq${i}" placeholder="Buscar kanji o palabra: 悲, kanashii, triste" autocomplete="off"><div class="csug" id="cs${i}"></div></div>
         <div class="cbody" id="cb${i}"></div></div>`).join('')}</div></div>`;
     const col = i => {
