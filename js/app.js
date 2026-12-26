@@ -1217,7 +1217,7 @@
   function renderCompare() { loadCompare(drawCompare); }
   function drawCompare() {
     const KC = window.KC;
-    app.innerHTML = `<div class="wrap cmpwrap fit" data-fit="0.7"><div class="cmp">${[0, 1].map(i => `<div class="ccol" data-c="${i}">
+    app.innerHTML = `<div class="wrap cmpwrap fit"><div class="cmp">${[0, 1].map(i => `<div class="ccol" data-c="${i}">
         <div class="csearch filter"><svg class="i" viewBox="0 0 24 24">${IC.search}</svg><input id="cq${i}" placeholder="Buscar kanji o palabra: 悲, kanashii, triste" autocomplete="off"><div class="csug" id="cs${i}"></div></div>
         <div class="cbody" id="cb${i}"></div></div>`).join('')}</div></div>`;
     const col = i => {
