@@ -392,3 +392,50 @@ body.light .m-free { --c: #14995f; } body.light .m-conj { --c: #c4850f; } body.l
 .vex-open .word { font-size: 56px; }
 .vex-open .en { display: none; }
 #vpanel .ksent .ja { font-size: 26px; }
+
+/* ---------- Comparar ---------- */
+.cmpwrap { padding-top: 14px; padding-bottom: 10px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.ccol { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.csearch { position: relative; width: 100%; max-width: 420px; }
+.csearch input { width: 100%; }
+.csug { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.35); padding: 4px; display: none; }
+.csug.open { display: block; }
+.csug button { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; background: none; border: 0; padding: 6px 10px; border-radius: 8px; color: var(--muted); font-size: 13px; cursor: pointer; }
+.csug button b { font-size: 18px; color: var(--text); font-weight: 500; }
+.csug button em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--faint); }
+.csug button.on, .csug button:hover { background: var(--panel2); }
+.cbody { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.cbig { position: relative; width: 260px; height: 230px; margin-top: 10px; border: 1px solid var(--line2); border-radius: 18px; background: var(--panel); display: grid; place-items: center; }
+.cbig .cplay { position: absolute; top: 9px; left: 9px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line2); background: var(--panel2); color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.cbig .cplay svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+.cbig .cplay:hover, .cbig .cplay.on { color: var(--accent2); border-color: var(--accent); }
+.cbig .cstk { position: absolute; top: 14px; right: 14px; font-size: 11px; color: var(--faint); }
+.cglyph { font-size: 150px; line-height: 1; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+.cglyph.word-g { font-size: 84px; }
+.cglyph.word-g.long { font-size: 52px; }
+.cglyph.drawing { gap: 2px; }
+.cglyph .kvg { width: 176px; height: 176px; }
+.cglyph.word-g .kvg { width: 86px; height: 86px; }
+.cglyph.word-g.long .kvg { width: 60px; height: 60px; }
+.cglyph .kana { font-size: inherit; }
+.kvg path { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.kvg .ghost path { stroke: var(--line2); }
+.kvg .ink path { stroke: var(--text); }
+.cmean { font-size: 18px; margin-top: 8px; text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cbody .kread { font-size: 16px; margin-top: 2px; min-height: 24px; flex-wrap: wrap; gap: 4px 16px; }
+.cwords { margin-top: 8px; min-height: 78px; align-content: flex-start; }
+.cwords > span { font-size: 13px; }
+.cwords b { font-size: 17px; }
+.cwords .ck { cursor: pointer; }
+.cwords .ck:hover { border-color: var(--accent); }
+.csent { width: 100%; margin-top: 6px; display: flex; justify-content: center; }
+.csent .ksent { width: 100%; padding: 6px 14px 4px; }
+.csent .ksent .ja { font-size: 21px; line-height: 2; }
+.csent .ksent .tr { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csent .muted { margin-top: 18px; }
+
+/* Gramática: más compacta para que quepa sin scroll en cualquier navegador */
+.wrap.gram { padding-top: 12px; padding-bottom: 8px; }
+.wrap.gram .list-head { margin-bottom: 8px; }
+.gtab td { padding: 2px 8px; height: 25px; }

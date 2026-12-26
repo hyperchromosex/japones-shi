@@ -18,6 +18,7 @@
     vol: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', ext: '<path d="M7 17L17 7M8 7h9v9"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
     gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="18" r=".8"/>',
@@ -32,7 +33,7 @@
     streak: { count: 0, last: null, freezes: 0 },
     settings: { newPer: 10, goal: 20, src: 'N5', showReading: false, showEn: false, autoAudio: true, theme: 'dark', retention: 0.9,
       conjForms: ['masu', 'masen', 'mashita', 'te', 'nai', 'ta'], conjPool: 'learned', kanaMode: 'mix', freeMode: 'both', freeLists: ['hard'], lastList: null },
-    conjStats: {}, kanaBest: {}, hardAdd: [], hardDel: [], gRot: {}, lastBackup: 0, nextListId: 1, nextCustomId: 100000
+    conjStats: {}, kanaBest: {}, hardAdd: [], hardDel: [], gRot: {}, cmp: ['悲', '罪'], lastBackup: 0, nextListId: 1, nextCustomId: 100000
   };
   let S = load();
   function load() {
@@ -176,7 +177,15 @@
   let tab = 'study', session = null;
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { if (session) endSession(); go(b.dataset.tab); });
   function go(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); }
-  function render() { session = null; ({ study: renderHome, lists: renderLists, grammar: renderGrammar, discover: renderDiscover }[tab])(); }
+  let tabKeys = null;
+  // Si una pestaña de una sola pantalla no cabe (ventana más baja, fuentes de Windows más altas), se reduce con zoom.
+  function fitApp() {
+    const w = app.querySelector('.wrap.fit'); if (!w) return;
+    w.style.zoom = ''; let z = 1;
+    while (app.scrollHeight > app.clientHeight + 1 && z > 0.62) { z -= 0.03; w.style.zoom = z; }
+  }
+  window.addEventListener('resize', () => { if (!session) fitApp(); });
+  function render() { session = null; tabKeys = null; ({ study: renderHome, lists: renderLists, grammar: renderGrammar, compare: renderCompare, discover: renderDiscover }[tab])(); }
   $('#btn-settings').innerHTML = ic('gear');
   $('#btn-settings').onclick = openSettings;
 
@@ -285,6 +294,7 @@
   function endSession() { if (session && session.timer) clearInterval(session.timer); session = null; 'speechSynthesis' in window && speechSynthesis.cancel(); go('study'); }
   document.addEventListener('keydown', e => {
     if (!$('#modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); return; }
+    if (!session && tab === 'compare' && tabKeys) { tabKeys(e); return; }
     if (!session) { if (e.key === '/' && tab === 'lists' && !typingNow() && $('#flt')) { e.preventDefault(); $('#flt').focus(); } return; }
     if (e.isComposing || e.keyCode === 229) return; // IME japonés: Enter confirma la conversión, no la respuesta
     if (e.key === 'Escape' && document.activeElement && document.activeElement.id === 'kq') { document.activeElement.blur(); return; }
@@ -1165,9 +1175,119 @@
         <div><b>いい:</b> se conjuga desde よい: <span class="jp">よくない, よかった</span>. Nunca いくない.</div>
         <div><b>Adjetivos な:</b> funcionan como sustantivos: 静か<em>じゃない</em>, 静か<em>だった</em>, 静か<em>で</em>, 静か<em>に</em>. Delante de un sustantivo llevan な: 静かな部屋.</div>
       </div>`;
-    app.innerHTML = `<div class="wrap gram"><div class="list-head"><h2>Conjugación</h2><span class="hint">Pasa el mouse sobre una forma para ver su lectura</span><div class="seg"><button data-gv="v" class="${gramView === 'v' ? 'on' : ''}">Verbos</button><button data-gv="a" class="${gramView === 'a' ? 'on' : ''}">Adjetivos</button></div></div>
+    app.innerHTML = `<div class="wrap gram fit"><div class="list-head"><h2>Conjugación</h2><span class="hint">Pasa el mouse sobre una forma para ver su lectura</span><div class="seg"><button data-gv="v" class="${gramView === 'v' ? 'on' : ''}">Verbos</button><button data-gv="a" class="${gramView === 'a' ? 'on' : ''}">Adjetivos</button></div></div>
       <div class="panel gpanel">${gramView === 'v' ? verbs : adjs}</div></div>`;
     app.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => { gramView = b.dataset.gv; renderGrammar(); });
+    fitApp();
+  }
+
+  // ---------- Comparar ----------
+  // Dos columnas: kanji o palabra, con orden de trazos (KanjiVG), palabras de ejemplo y oraciones con flechas.
+  // data/compare.js pesa ~2.7 MB, así que se carga solo al abrir la pestaña (un <script> funciona también con file://).
+  function loadCompare(cb) {
+    if (window.KC) return cb();
+    app.innerHTML = '<div class="wrap"><div class="muted" style="text-align:center;margin-top:120px">Cargando…</div></div>';
+    const sc = document.createElement('script'); sc.src = 'data/compare.js?v=' + (window.APP_VERSION || '');
+    sc.onload = cb; sc.onerror = () => { app.innerHTML = '<div class="wrap"><div class="muted">No se pudo cargar data/compare.js</div></div>'; };
+    document.head.appendChild(sc);
+  }
+  function cmpSearch(q) {
+    const P = queryParts(q); if (!P.q) return [];
+    const KC = window.KC, out = [], seen = new Set();
+    const add = (sc, f, item) => { const key = item.k || item.w; if (!seen.has(key)) { seen.add(key); out.push([sc, f, item]); } };
+    // kanji que aparezcan escritos en la búsqueda
+    if (P.q.length > 1 || !KC[P.q]) VOC.forEach(v => { if (v.w === P.q || v.r === P.q) add(-1, 0, { w: v.w, v }); });
+    [...P.q].forEach(ch => { if (KC[ch]) add(0, 0, { k: ch }); });
+    for (const k in KC) {
+      const [es, on, kun] = KC[k]; let sc = 9;
+      if (P.kana && [...on, ...kun].some(r => loose(r.replace('.', '')) === loose(P.kana))) sc = 2;
+      else if ((!P.latin || P.low.length > 2) && new RegExp('(^|[ ,])' + P.low.replace(/[.*+?^${}()|[\]\\]/g, '') + '($|[ ,])').test(es.toLowerCase())) sc = 3;
+      if (sc < 9) add(sc, (KJ.get(k) || {}).f || 3000, { k });
+    }
+    VOC.forEach(v => { if (!/[～〜]/.test(v.w) && matchWord(v, P)) add(v.w === P.q || loose(v.r) === loose(P.kana || '-') ? 1 : 4, v.w.length, { w: v.w, v }); });
+    return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 7).map(x => x[2]);
+  }
+  const cmpItem = x => window.KC[x] ? { k: x } : (() => { const v = VOC.find(v => v.w === x); return v ? { w: x, v } : { k: '悲' }; })();
+  function strokeSVG(k) {
+    const d = window.KC[k] && window.KC[k][4]; if (!d || !d.length) return '';
+    return `<svg viewBox="0 0 109 109" class="kvg"><g class="ghost">${d.map(p => `<path d="${p}"/>`).join('')}</g><g class="ink">${d.map(p => `<path d="${p}"/>`).join('')}</g></svg>`;
+  }
+  function renderCompare() { loadCompare(drawCompare); }
+  function drawCompare() {
+    const KC = window.KC;
+    app.innerHTML = `<div class="wrap cmpwrap fit"><div class="cmp">${[0, 1].map(i => `<div class="ccol" data-c="${i}">
+        <div class="csearch filter"><svg class="i" viewBox="0 0 24 24">${IC.search}</svg><input id="cq${i}" placeholder="Buscar kanji o palabra: 悲, kanashii, triste" autocomplete="off"><div class="csug" id="cs${i}"></div></div>
+        <div class="cbody" id="cb${i}"></div></div>`).join('')}</div></div>`;
+    const col = i => {
+      const it = cmpItem(S.cmp[i]), box = $('#cb' + i);
+      let sents, head, words;
+      if (it.k) {
+        const [es, on, kun, st, , ws, si] = KC[it.k];
+        sents = si.map(n => window.CSENT[n]);
+        head = `<div class="cbig"><button class="cplay" id="cp${i}" title="Reproducir trazos (Espacio)">${ic('play')}</button><span class="cstk">${st} trazos</span><div class="cglyph jp" id="cg${i}">${esc(it.k)}</div></div>
+          <div class="cmean">${esc(es)}</div>${readHTML({ on, kun })}`;
+        words = ws.map(w => `<span class="${w[3] === 'j' ? 'xw' : ''}" ${w[3] === 'j' ? 'title="Fuera de tu vocabulario (JMdict)"' : ''}><b class="jp">${esc(w[0])}</b><span class="jp">${w[0] !== w[1] ? esc(w[1]) : ''}</span>${esc(w[2])}</span>`).join('');
+      } else {
+        const v = it.v; sents = wordSents(v.id);
+        if (!sents.length) { const ks = kanjiOf(v.w); if (ks.length) sents = (KC[ks[0]] ? KC[ks[0]][6].map(n => window.CSENT[n]) : []).filter(x => plainJa(x[0]).includes(v.w)); }
+        const ks = kanjiOf(v.w).filter(k => KC[k]);
+        head = `<div class="cbig">${ks.length ? `<button class="cplay" id="cp${i}" title="Reproducir trazos (Espacio)">${ic('play')}</button>` : ''}<span class="cstk">${esc(v.lv)}</span><div class="cglyph jp word-g ${v.w.length > 3 ? 'long' : ''}" id="cg${i}">${esc(v.w)}</div></div>
+          <div class="cmean">${esc(firstMeaning(v.es))}</div><div class="kread"><span class="jp">${v.w !== v.r ? esc(v.r) : ''}</span></div>`;
+        words = ks.map(k => `<span class="ck" data-k="${k}" title="Ver este kanji"><b class="jp">${k}</b>${esc(firstMeaning(KC[k][0]))}</span>`).join('');
+      }
+      const car = sentCarousel(sents, it.k || null, '#csent' + i);
+      box.innerHTML = `${head}<div class="kwords cwords">${words || '<span class="muted">Sin palabras</span>'}</div><div class="csent" id="csent${i}">${car.html()}</div>`;
+      car.bind();
+      box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { S.cmp[i] = b.dataset.k; save(); col(i); });
+      const pb = $('#cp' + i); if (pb) pb.onclick = () => playStrokes(i, it);
+      cars[i] = car;
+    };
+    const cars = [];
+    let anim = [null, null];
+    function stopStrokes(i, it) {
+      clearTimeout(anim[i]); anim[i] = null; const g = $('#cg' + i), b = $('#cp' + i); if (!g) return;
+      g.classList.remove('drawing'); g.textContent = it.k || it.w; if (b) { b.innerHTML = ic('play'); b.classList.remove('on'); }
+    }
+    function playStrokes(i, it) {
+      if (anim[i]) return stopStrokes(i, it);
+      const g = $('#cg' + i), b = $('#cp' + i), chars = [...(it.k || it.w)];
+      g.classList.add('drawing'); g.innerHTML = chars.map(ch => KC[ch] ? strokeSVG(ch) : `<span class="kana">${esc(ch)}</span>`).join('');
+      b.innerHTML = ic('stop'); b.classList.add('on');
+      const paths = [...g.querySelectorAll('.ink path')];
+      const per = Math.max(110, Math.min(300, 2600 / Math.max(paths.length, 1)));   // máx. ~3 s por kanji
+      paths.forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+      let n = 0;
+      const step = () => {
+        if (n >= paths.length) { anim[i] = setTimeout(() => stopStrokes(i, it), 1600); return; }
+        const p = paths[n++]; p.style.transition = `stroke-dashoffset ${per}ms linear`; p.getBoundingClientRect(); p.style.strokeDashoffset = 0;
+        anim[i] = setTimeout(step, per + 40);
+      };
+      anim[i] = setTimeout(step, 80);
+    }
+    [0, 1].forEach(i => {
+      col(i);
+      const q = $('#cq' + i), sug = $('#cs' + i);
+      let res = [], sel = 0;
+      const paint = () => { sug.innerHTML = res.map((x, j) => `<button data-j="${j}" class="${j === sel ? 'on' : ''}">${x.k ? `<b class="jp">${x.k}</b>${esc(firstMeaning(KC[x.k][0]))}<em>kanji</em>` : `<b class="jp">${esc(x.w)}</b>${x.v.w !== x.v.r ? `<span class="jp">${esc(x.v.r)}</span>` : ''}${esc(firstMeaning(x.v.es))}<em>palabra</em>`}</button>`).join(''); sug.classList.toggle('open', res.length > 0);
+        sug.querySelectorAll('[data-j]').forEach(b => b.onmousedown = e => { e.preventDefault(); choose(+b.dataset.j); }); };
+      const choose = j => { const x = res[j]; if (!x) return; stopStrokes(i, cmpItem(S.cmp[i])); S.cmp[i] = x.k || x.w; save(); q.value = ''; res = []; paint(); q.blur(); col(i); };
+      q.addEventListener('input', () => { res = cmpSearch(q.value); sel = 0; paint(); });
+      q.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + res.length) % Math.max(res.length, 1); paint(); }
+        if (e.key === 'Enter') { e.preventDefault(); if (!res.length) res = cmpSearch(q.value); choose(sel); }
+        if (e.key === 'Escape') { res = []; paint(); q.blur(); }
+        e.stopPropagation();
+      });
+      q.addEventListener('blur', () => setTimeout(() => { res = []; paint(); }, 120));
+    });
+    fitApp();
+    // Teclas: ← → oraciones del lado izquierdo, Shift+← → del derecho; Espacio trazos de ambos; 1/2 buscar.
+    tabKeys = e => {
+      if (typingNow()) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const d = e.key === 'ArrowLeft' ? -1 : 1; if (e.shiftKey) cars[1].step(d); else cars[0].step(d); }
+      if (e.key === ' ') { e.preventDefault(); [0, 1].forEach(i => { const b = $('#cp' + i); if (b) b.click(); }); }
+      if (e.key === '1' || e.key === '2') { e.preventDefault(); $('#cq' + (+e.key - 1)).focus(); }
+    };
   }
 
   // ---------- Descubrir ----------
